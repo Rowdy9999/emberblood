@@ -1,0 +1,258 @@
+{
+  "id": "sol_varga",
+  "display_name": "Sol Varga",
+  "archetype": "fire-blooded rival / rushdown duelist",
+  "physics": {
+    "weight": 92,
+    "gravity": 0.018,
+    "fall_speed": 0.3,
+    "fast_fall_speed": 0.44,
+    "air_speed": 0.105,
+    "air_accel": 0.01,
+    "run_speed": 0.16,
+    "dash_speed": 0.24,
+    "traction": 0.022,
+    "jump_velocity": 0.4,
+    "short_hop_velocity": 0.26,
+    "double_jump_velocity": 0.32,
+    "air_jumps": 1,
+    "jump_squat": 4,
+    "hurtbox_scale": 0.92,
+    "ecb_radius": 0.38,
+    "ecb_height": 1.8
+  },
+  "gauge": {
+    "id": "fever",
+    "max": 100,
+    "start": 25,
+    "gain_on_deal": 0.6,
+    "gain_on_take": 0.4,
+    "decay_per_second": 0,
+    "form": {
+      "name": "Bloodfever",
+      "duration_frames": 480,
+      "cost": 100,
+      "damage_multiplier": 1.15,
+      "speed_multiplier": 1.08,
+      "override_moves": []
+    }
+  },
+  "moves": {
+    "jab1": {
+      "kind": "ground",
+      "total_frames": 15,
+      "hitboxes": [
+        {"frame_start": 4, "frame_end": 5, "damage": 3, "angle": 40, "base_kb": 20, "kb_growth": 30, "offset": [0.95, 0.95], "radius": 0.55}
+      ],
+      "cancels": ["jab2"]
+    },
+    "jab2": {
+      "kind": "ground",
+      "total_frames": 17,
+      "hitboxes": [
+        {"frame_start": 4, "frame_end": 5, "damage": 3, "angle": 40, "base_kb": 20, "kb_growth": 40, "offset": [1.0, 0.95], "radius": 0.55}
+      ],
+      "cancels": ["jab3"]
+    },
+    "jab3": {
+      "kind": "ground",
+      "total_frames": 26,
+      "hitboxes": [
+        {"frame_start": 6, "frame_end": 8, "damage": 5, "angle": 45, "base_kb": 45, "kb_growth": 95, "offset": [1.15, 1.0], "radius": 0.7}
+      ],
+      "cancels": ["neutral_b", "side_b", "down_b"]
+    },
+    "ftilt": {
+      "kind": "ground",
+      "total_frames": 25,
+      "hitboxes": [
+        {"frame_start": 8, "frame_end": 11, "damage": 9, "angle": 40, "base_kb": 28, "kb_growth": 90, "offset": [1.2, 0.9], "radius": 0.75}
+      ]
+    },
+    "utilt": {
+      "kind": "ground",
+      "total_frames": 27,
+      "hitboxes": [
+        {"frame_start": 6, "frame_end": 11, "damage": 8, "angle": 96, "base_kb": 32, "kb_growth": 88, "offset": [0.35, 1.35], "radius": 0.85}
+      ]
+    },
+    "dtilt": {
+      "kind": "ground",
+      "total_frames": 22,
+      "hitboxes": [
+        {"frame_start": 7, "frame_end": 10, "damage": 8, "angle": 78, "base_kb": 30, "kb_growth": 70, "offset": [1.15, 0.35], "radius": 0.6}
+      ]
+    },
+    "dashattack": {
+      "kind": "ground",
+      "total_frames": 34,
+      "hitboxes": [
+        {"frame_start": 10, "frame_end": 14, "damage": 11, "angle": 50, "base_kb": 45, "kb_growth": 80, "offset": [1.25, 0.8], "radius": 0.8}
+      ]
+    },
+    "fsmash": {
+      "kind": "ground",
+      "total_frames": 45,
+      "hitboxes": [
+        {"frame_start": 16, "frame_end": 19, "damage": 17, "angle": 42, "base_kb": 38, "kb_growth": 98, "offset": [1.35, 0.95], "radius": 0.85}
+      ],
+      "charge": {"max_frames": 60, "damage_multiplier": 1.4, "kb_multiplier": 1.15}
+    },
+    "usmash": {
+      "kind": "ground",
+      "total_frames": 43,
+      "hitboxes": [
+        {"frame_start": 13, "frame_end": 18, "damage": 15, "angle": 90, "base_kb": 36, "kb_growth": 96, "offset": [0.25, 1.6], "radius": 0.95}
+      ],
+      "charge": {"max_frames": 60, "damage_multiplier": 1.4, "kb_multiplier": 1.15}
+    },
+    "dsmash": {
+      "kind": "ground",
+      "total_frames": 42,
+      "hitboxes": [
+        {"frame_start": 14, "frame_end": 18, "damage": 14, "angle": 28, "base_kb": 34, "kb_growth": 92, "offset": [1.2, 0.35], "radius": 0.7},
+        {"frame_start": 14, "frame_end": 18, "damage": 14, "angle": 28, "base_kb": 34, "kb_growth": 92, "offset": [-1.2, 0.35], "radius": 0.7}
+      ],
+      "charge": {"max_frames": 60, "damage_multiplier": 1.4, "kb_multiplier": 1.15}
+    },
+    "nair": {
+      "kind": "aerial",
+      "total_frames": 27,
+      "hitboxes": [
+        {"frame_start": 6, "frame_end": 17, "damage": 9, "angle": 45, "base_kb": 25, "kb_growth": 85, "offset": [0.0, 0.9], "radius": 0.95}
+      ],
+      "landing_lag": 8,
+      "autocancel": [[1, 4], [24, 27]]
+    },
+    "fair": {
+      "kind": "aerial",
+      "total_frames": 31,
+      "hitboxes": [
+        {"frame_start": 10, "frame_end": 13, "damage": 12, "angle": 42, "base_kb": 30, "kb_growth": 92, "offset": [1.15, 1.0], "radius": 0.8}
+      ],
+      "landing_lag": 14,
+      "autocancel": [[1, 8], [28, 31]]
+    },
+    "bair": {
+      "kind": "aerial",
+      "total_frames": 25,
+      "hitboxes": [
+        {"frame_start": 8, "frame_end": 11, "damage": 12, "angle": 40, "base_kb": 30, "kb_growth": 92, "offset": [-1.05, 0.9], "radius": 0.8}
+      ],
+      "landing_lag": 10,
+      "autocancel": [[1, 5], [22, 25]]
+    },
+    "uair": {
+      "kind": "aerial",
+      "total_frames": 25,
+      "hitboxes": [
+        {"frame_start": 7, "frame_end": 11, "damage": 10, "angle": 85, "base_kb": 30, "kb_growth": 88, "offset": [0.1, 1.65], "radius": 0.85}
+      ],
+      "landing_lag": 9,
+      "autocancel": [[1, 4], [22, 25]]
+    },
+    "dair": {
+      "kind": "aerial",
+      "total_frames": 39,
+      "hitboxes": [
+        {"frame_start": 13, "frame_end": 17, "damage": 14, "angle": 270, "base_kb": 25, "kb_growth": 80, "offset": [0.15, -0.35], "radius": 0.75, "effect": "spike"}
+      ],
+      "landing_lag": 18,
+      "autocancel": [[1, 10], [34, 39]]
+    },
+    "neutral_b": {
+      "kind": "special",
+      "total_frames": 40,
+      "hitboxes": [],
+      "cooldown_frames": 42,
+      "charge": {"max_frames": 45, "damage_multiplier": 1.6, "kb_multiplier": 1.25},
+      "hook": "projectile",
+      "params": {
+        "spawn_frame": 12,
+        "spawn_offset": [1.0, 0.25],
+        "projectile": {
+          "type": "ember_lance",
+          "speed": 0.32,
+          "lifetime_frames": 48,
+          "radius": 0.45,
+          "damage": 7,
+          "angle": 40,
+          "base_kb": 25,
+          "kb_growth": 50
+        }
+      }
+    },
+    "side_b": {
+      "kind": "special",
+      "total_frames": 46,
+      "hitboxes": [
+        {"frame_start": 11, "frame_end": 22, "damage": 10, "angle": 40, "base_kb": 45, "kb_growth": 70, "offset": [0.95, 0.85], "radius": 0.75}
+      ],
+      "cooldown_frames": 30,
+      "hook": "dash_strike",
+      "params": {"travel_speed": 0.42, "travel_frames": 12, "air_uses": 1, "landing_lag": 12}
+    },
+    "up_b": {
+      "kind": "special",
+      "total_frames": 34,
+      "hitboxes": [
+        {"frame_start": 7, "frame_end": 14, "damage": 7, "angle": 80, "base_kb": 35, "kb_growth": 60, "offset": [0.0, 1.0], "radius": 0.85}
+      ],
+      "hook": "aerial_rise",
+      "params": {"rise_velocity": 0.42, "rise_frames": 10, "drift_speed": 0.12, "free_fall_after": true, "air_uses": 1, "ledge_grab_frame": 22}
+    },
+    "down_b": {
+      "kind": "special",
+      "total_frames": 32,
+      "hitboxes": [
+        {"frame_start": 9, "frame_end": 12, "damage": 4, "angle": 80, "base_kb": 30, "kb_growth": 40, "offset": [0.0, 0.9], "radius": 0.85}
+      ],
+      "hook": "form_toggle",
+      "params": {"gauge": "fever", "cost": 100, "invincible_frames": 6}
+    },
+    "grab": {
+      "kind": "grab",
+      "total_frames": 33,
+      "hitboxes": [
+        {"frame_start": 7, "frame_end": 9, "damage": 0, "angle": 0, "base_kb": 0, "kb_growth": 0, "offset": [1.0, 0.9], "radius": 0.6}
+      ],
+      "hook": "grab",
+      "params": {"hold_max_frames": 120}
+    },
+    "pummel": {
+      "kind": "grab",
+      "total_frames": 20,
+      "hitboxes": [
+        {"frame_start": 7, "frame_end": 8, "damage": 2, "angle": 0, "base_kb": 0, "kb_growth": 0, "offset": [0.55, 1.0], "radius": 0.45}
+      ]
+    },
+    "fthrow": {
+      "kind": "throw",
+      "total_frames": 32,
+      "hitboxes": [
+        {"frame_start": 9, "frame_end": 10, "damage": 9, "angle": 45, "base_kb": 50, "kb_growth": 60, "offset": [1.1, 0.9], "radius": 0.6}
+      ]
+    },
+    "bthrow": {
+      "kind": "throw",
+      "total_frames": 36,
+      "hitboxes": [
+        {"frame_start": 11, "frame_end": 12, "damage": 12, "angle": 40, "base_kb": 55, "kb_growth": 75, "offset": [-0.6, 0.9], "radius": 0.6}
+      ]
+    },
+    "uthrow": {
+      "kind": "throw",
+      "total_frames": 31,
+      "hitboxes": [
+        {"frame_start": 9, "frame_end": 10, "damage": 8, "angle": 90, "base_kb": 52, "kb_growth": 58, "offset": [0.3, 1.4], "radius": 0.6}
+      ]
+    },
+    "dthrow": {
+      "kind": "throw",
+      "total_frames": 29,
+      "hitboxes": [
+        {"frame_start": 8, "frame_end": 9, "damage": 7, "angle": 75, "base_kb": 44, "kb_growth": 40, "offset": [0.7, 0.2], "radius": 0.6}
+      ]
+    }
+  }
+}

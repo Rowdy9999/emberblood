@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ritmada/platform-fighter/character.schema.json",
+  "title": "Platform fighter character sheet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "display_name", "archetype", "physics", "moves"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "display_name": {"type": "string", "minLength": 1},
+    "archetype": {"type": "string", "minLength": 1},
+    "physics": {"$ref": "#/$defs/physics"},
+    "gauge": {"$ref": "#/$defs/gauge"},
+    "moves": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/slot"},
+      "additionalProperties": {"$ref": "#/$defs/move"}
+    }
+  },
+  "$defs": {
+    "slot": {
+      "enum": [
+        "jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "dashattack",
+        "fsmash", "usmash", "dsmash",
+        "nair", "fair", "bair", "uair", "dair",
+        "neutral_b", "side_b", "up_b", "down_b",
+        "grab", "pummel", "fthrow", "bthrow", "uthrow", "dthrow"
+      ]
+    },
+    "physics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "weight", "gravity", "fall_speed", "fast_fall_speed",
+        "air_speed", "air_accel", "run_speed", "dash_speed", "traction",
+        "jump_velocity", "short_hop_velocity", "double_jump_velocity",
+        "air_jumps", "jump_squat", "hurtbox_scale", "ecb_radius", "ecb_height"
+      ],
+      "properties": {
+        "weight": {"type": "number", "minimum": 1},
+        "gravity": {"type": "number", "exclusiveMinimum": 0},
+        "fall_speed": {"type": "number", "exclusiveMinimum": 0},
+        "fast_fall_speed": {"type": "number", "exclusiveMinimum": 0},
+        "air_speed": {"type": "number", "minimum": 0},
+        "air_accel": {"type": "number", "minimum": 0},
+        "run_speed": {"type": "number", "minimum": 0},
+        "dash_speed": {"type": "number", "minimum": 0},
+        "traction": {"type": "number", "minimum": 0},
+        "jump_velocity": {"type": "number", "exclusiveMinimum": 0},
+        "short_hop_velocity": {"type": "number", "exclusiveMinimum": 0},
+        "double_jump_velocity": {"type": "number", "exclusiveMinimum": 0},
+        "air_jumps": {"type": "integer", "minimum": 0},
+        "jump_squat": {"type": "integer", "minimum": 1},
+        "hurtbox_scale": {"type": "number", "exclusiveMinimum": 0},
+        "ecb_radius": {"type": "number", "exclusiveMinimum": 0},
+        "ecb_height": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "gauge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "max", "start", "gain_on_deal", "gain_on_take", "decay_per_second", "form"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "max": {"type": "number", "exclusiveMinimum": 0},
+        "start": {"type": "number", "minimum": 0},
+        "gain_on_deal": {"type": "number", "minimum": 0},
+        "gain_on_take": {"type": "number", "minimum": 0},
+        "decay_per_second": {"type": "number", "minimum": 0},
+        "form": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "duration_frames", "cost", "damage_multiplier", "speed_multiplier", "override_moves"],
+          "properties": {
+            "name": {"type": "string", "minLength": 1},
+            "duration_frames": {"type": "integer", "minimum": 1},
+            "cost": {"type": "number", "minimum": 0},
+            "damage_multiplier": {"type": "number", "minimum": 1},
+            "speed_multiplier": {"type": "number", "minimum": 1},
+            "override_moves": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/slot"},
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "total_frames", "hitboxes"],
+      "anyOf": [
+        {"properties": {"hitboxes": {"minItems": 1}}},
+        {"required": ["hook"]}
+      ],
+      "properties": {
+        "kind": {"enum": ["ground", "aerial", "special", "grab", "throw"]},
+        "total_frames": {"type": "integer", "minimum": 1, "maximum": 180},
+        "hitboxes": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {"$ref": "#/$defs/hitbox"}
+        },
+        "landing_lag": {"type": "integer", "minimum": 0, "maximum": 60},
+        "autocancel": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {"type": "integer", "minimum": 1},
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "cooldown_frames": {"type": "integer", "minimum": 0, "maximum": 600},
+        "charge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_frames", "damage_multiplier", "kb_multiplier"],
+          "properties": {
+            "max_frames": {"type": "integer", "minimum": 1, "maximum": 120},
+            "damage_multiplier": {"type": "number", "minimum": 1},
+            "kb_multiplier": {"type": "number", "minimum": 1}
+          }
+        },
+        "cancels": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/slot"},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "hook": {"type": "string", "minLength": 1},
+        "params": {"type": "object"}
+      }
+    },
+    "hitbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame_start", "frame_end", "damage", "angle", "base_kb", "kb_growth", "offset", "radius"],
+      "properties": {
+        "frame_start": {"type": "integer", "minimum": 1},
+        "frame_end": {"type": "integer", "minimum": 1},
+        "damage": {"type": "number", "minimum": 0},
+        "angle": {"type": "number", "minimum": 0, "maximum": 360},
+        "base_kb": {"type": "number", "minimum": 0},
+        "kb_growth": {"type": "number", "minimum": 0},
+        "offset": {
+          "type": "array",
+          "items": {"type": "number"},
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "radius": {"type": "number", "exclusiveMinimum": 0},
+        "effect": {"enum": ["none", "spike", "meteor", "multihit", "wind", "absorb", "reflect"]},
+        "hitlag_multiplier": {"type": "number", "minimum": 0, "maximum": 4},
+        "shieldstun_multiplier": {"type": "number", "minimum": 0, "maximum": 4}
+      }
+    }
+  }
+}
