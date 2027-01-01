@@ -66,6 +66,11 @@
   .count { font-size: 5.6em; font-weight: 900; line-height: 1; color: #ffb347; text-shadow: 0 0 .4em rgba(255,120,60,.7); }
   .count.pop { animation: pop .45s ease-out; }
   @keyframes pop { 0% { transform: scale(1.55); opacity: .15; } 100% { transform: scale(1); opacity: 1; } }
+  .callout { position: absolute; top: 21%; opacity: 0; pointer-events: none; font-weight: 900; font-style: italic; letter-spacing: .08em; font-size: 1.3em; z-index: 4; white-space: nowrap; text-shadow: 0 0 .3em rgba(0,0,0,.85), 0 2px 0 rgba(0,0,0,.65); }
+  .callout.left { left: calc(1.1em + env(safe-area-inset-left, 0px)); color: #ffd166; }
+  .callout.right { right: calc(1.1em + env(safe-area-inset-right, 0px)); color: #9fe8ff; text-align: right; }
+  .callout.show { animation: calloutPop .6s ease-out forwards; }
+  @keyframes calloutPop { 0% { opacity: 0; transform: translateY(10px) scale(1.35); } 14% { opacity: 1; transform: translateY(0) scale(1); } 72% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px) scale(.96); } }
   .combo { position: absolute; top: 33%; opacity: 0; pointer-events: none; line-height: 1.05; transition: opacity .2s; z-index: 3; }
   .combo.left { left: calc(1.2em + env(safe-area-inset-left, 0px)); text-align: left; color: #ffb347; }
   .combo.right { right: calc(1.2em + env(safe-area-inset-right, 0px)); text-align: right; color: #9fe8ff; }
@@ -82,7 +87,11 @@
   .tpad { position: absolute; bottom: calc(.6em + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; pointer-events: auto; }
   .tpad.left { left: calc(.7em + env(safe-area-inset-left, 0px)); grid-template-columns: var(--btn) var(--btn) var(--btn); grid-template-rows: calc(var(--btn) * .82) calc(var(--btn) * .82); grid-template-areas: ". up ." "left down right"; }
   .tpad.right { right: calc(.7em + env(safe-area-inset-right, 0px)); grid-template-columns: var(--btn) var(--btn) calc(var(--btn) * 1.08); grid-template-rows: calc(var(--btn) * .82) calc(var(--btn) * .82); grid-template-areas: "shd up atk" "hvy spc atk"; }
-  .tbtn { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; width: 100%; height: 100%; border: 1.5px solid rgba(255,255,255,.22); background: rgba(10,13,22,.52); color: #fff; font: inherit; font-weight: 800; letter-spacing: .03em; border-radius: 16px; display: flex; align-items: center; justify-content: center; padding: 0; backdrop-filter: blur(3px); box-shadow: 0 3px 0 rgba(0,0,0,.35); transition: transform .05s ease-out, background .05s, border-color .05s, box-shadow .05s; font-size: calc(var(--btn) * .25); }
+  .tbtn { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; width: 100%; height: 100%; border: 1.5px solid rgba(255,255,255,.22); background: rgba(10,13,22,.52); color: #fff; font: inherit; font-weight: 800; letter-spacing: .03em; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .06em; line-height: 1; padding: 0; backdrop-filter: blur(3px); box-shadow: 0 3px 0 rgba(0,0,0,.35); transition: transform .05s ease-out, background .05s, border-color .05s, box-shadow .05s; font-size: calc(var(--btn) * .25); overflow: hidden; }
+  .tbtn .tl { font-size: 1em; }
+  .tbtn .ts { font-size: .46em; font-weight: 700; letter-spacing: .04em; opacity: .78; max-width: 94%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbtn.act { font-size: calc(var(--btn) * .21); }
+  .tbtn.act .tl { font-size: 1.18em; letter-spacing: .02em; }
   .tbtn.dir { font-size: calc(var(--btn) * .36); }
   .tbtn.atk { font-size: calc(var(--btn) * .27); background: linear-gradient(180deg, rgba(255,130,75,.5), rgba(180,60,30,.45)); border-color: rgba(255,170,120,.7); border-radius: 20px; }
   .tbtn.mod { border-color: rgba(255,255,255,.42); border-style: dashed; color: #ffe2b8; }
@@ -121,6 +130,8 @@
     </div>
     <div class="combo left" id="combo0"></div>
     <div class="combo right" id="combo1"></div>
+    <div class="callout left" id="callout0"></div>
+    <div class="callout right" id="callout1"></div>
   </div>
   <button class="sysbtn" id="pauseBtn" aria-label="pause">II</button>
   <div id="touch">
@@ -131,11 +142,11 @@
       <button class="tbtn dir" data-t="right" style="grid-area:right" aria-label="right">&#9654;</button>
     </div>
     <div class="tpad right">
-      <button class="tbtn act mod" data-t="upOnly" style="grid-area:up">UP</button>
-      <button class="tbtn act" data-t="shield" style="grid-area:shd">SHD</button>
-      <button class="tbtn act" data-t="heavy" style="grid-area:hvy">HVY</button>
-      <button class="tbtn act" data-t="special" style="grid-area:spc">SPC</button>
-      <button class="tbtn act atk" data-t="attack" style="grid-area:atk">ATK</button>
+      <button class="tbtn act mod" data-t="upOnly" style="grid-area:up"><span class="tl">UP</span><span class="ts" data-sub="up">AIM</span></button>
+      <button class="tbtn act" data-t="shield" style="grid-area:shd"><span class="tl">GUARD</span><span class="ts" data-sub="shield">BLOCK</span></button>
+      <button class="tbtn act" data-t="heavy" style="grid-area:hvy"><span class="tl">SMASH</span><span class="ts" data-sub="heavy">SOLAR BREAKER</span></button>
+      <button class="tbtn act" data-t="special" style="grid-area:spc"><span class="tl">EMBER</span><span class="ts" data-sub="special">EMBER LANCE</span></button>
+      <button class="tbtn act atk" data-t="attack" style="grid-area:atk"><span class="tl">STRIKE</span><span class="ts" data-sub="attack">SOL JAB</span></button>
     </div>
   </div>
   <div id="overlay"></div>
@@ -931,6 +942,8 @@ class World {
     this.zoomPunch = 0;
     this.hitFlash = 0;
     this.slowmo = 0;
+    this.impact = null;
+    this.speedFx = 0;
     this.setupRound();
   }
 
@@ -963,6 +976,8 @@ class World {
     this.zoomPunch = 0;
     this.hitFlash = 0;
     this.slowmo = 0;
+    this.impact = null;
+    this.speedFx = 0;
   }
 
   step(inputs) {
@@ -995,6 +1010,7 @@ class World {
     if (this.timer > 0) this.timer--;
     if (this.timer <= 0 && !this.over) this.timeUp();
     if (this.koFlash > 0) this.koFlash--;
+    if (this.speedFx > 0) this.speedFx = Math.max(0, this.speedFx - 1 / 60);
     if (this.zoomPunch > 0.0005) this.zoomPunch *= 0.86; else this.zoomPunch = 0;
     if (this.hitFlash > 0) this.hitFlash *= 0.86;
     if (this.hitFlash < 0.01) this.hitFlash = 0;
@@ -1161,7 +1177,7 @@ class World {
     }
     target.percent += dmg;
     const kb = computeKB(target, dmg, hb.base_kb, hb.kb_growth * mult.kb);
-    const hitlag = Math.floor(dmg * 0.25 + 2);
+    const hitlag = Math.floor(dmg * 0.25 + 2) + (kb >= 120 ? 2 : 0);
     target.hitlag = hitlag;
     if (melee) attacker.hitlag = hitlag;
     const hitstun = Math.min(RULES.hitstunCap, Math.floor(0.4 * kb));
@@ -1196,6 +1212,10 @@ class World {
     this.floater(target.x, target.y + target.char.physics.ecb_height + 0.35, String(Math.round(dmg)), kb > 110 ? '#ffb347' : '#ffffff');
     this.shake = Math.min(18, Math.max(this.shake, kb * 0.03));
     this.zoomPunch = Math.max(this.zoomPunch, clamp((kb - 70) / 900, 0, 0.085));
+    if (hitstun >= 28 || dmg >= 12) {
+      this.impact = { t: hitstun >= 55 ? 0.066 : 0.05, x: hx, y: hy, ko: false };
+      this.speedFx = Math.max(this.speedFx, 0.18);
+    }
     if (this.onHit) this.onHit(attacker, target, kb);
     return true;
   }
@@ -1245,6 +1265,10 @@ class World {
     this.floater(t.x, t.y + t.char.physics.ecb_height + 0.35, String(Math.round(dmg)), kb > 110 ? '#ffb347' : '#ffffff');
     this.shake = Math.max(this.shake, Math.min(18, kb * 0.03));
     this.zoomPunch = Math.max(this.zoomPunch, clamp((kb - 70) / 900, 0, 0.085));
+    if (hitstun >= 28) {
+      this.impact = { t: hitstun >= 55 ? 0.066 : 0.05, x: t.x, y: t.y + 1, ko: false };
+      this.speedFx = Math.max(this.speedFx, 0.18);
+    }
   }
 
   applyForm(f, def) {
@@ -1297,6 +1321,8 @@ class World {
     this.slowmo = 0.45;
     this.zoomPunch = Math.max(this.zoomPunch, 0.16);
     this.hitFlash = 0.6;
+    this.impact = { t: 0.1, x: clamp(f.x, -14, 14), y: clamp(f.y, -6, 10), ko: true };
+    this.speedFx = 0.5;
     if (this.onKO) this.onKO();
     if (f.stocks > 0) f.respawnTimer = 50;
     if (f.stocks <= 0 && !this.over) {
@@ -1571,6 +1597,16 @@ const MOVE_ANIM = {
   )
 };
 
+const MOVE_NAMES = {
+  jab1: 'SOL JAB', jab2: 'SOL JAB', jab3: 'EMBER BREAKER',
+  ftilt: 'HEEL FANG', utilt: 'RISING EMBER', dtilt: 'ASH SWEEP', dashattack: 'FLARE LUNGE',
+  fsmash: 'SOLAR BREAKER', usmash: 'PROMINENCE', dsmash: 'EMBER CYCLONE',
+  nair: 'SPIN FLARE', fair: 'METEOR HEEL', bair: 'BACKDRAFT', uair: 'RISING FANG', dair: 'PYRE STOMP',
+  neutral_b: 'EMBER LANCE', side_b: 'CINDER RUSH', up_b: 'FURNACE LIFT', down_b: 'BLOODFEVER',
+  grab: 'SEIZE', pummel: 'KNEE', fthrow: 'FORWARD THROW', bthrow: 'BACK THROW', uthrow: 'SKY THROW', dthrow: 'SPIKE SLAM'
+};
+const CALLOUT_SLOTS = new Set(['fsmash', 'usmash', 'dsmash', 'neutral_b', 'side_b', 'up_b', 'down_b', 'dashattack', 'grab']);
+
 function runPose(f, now) {
   const ph = now * 0.022 + f.idx * 1.7;
   const s = Math.sin(ph);
@@ -1741,8 +1777,27 @@ function drawRig(ctx, f, pal, p, H, now) {
   bone(J.LF.k, J.LF.ft, 0.075, pal.pants);
   boot(J.LF.ft);
 
-  // head: hair spikes behind face
+  // flame hair trail (velocity-reactive)
   const hx = head[0], hy = head[1];
+  const hsp = Math.hypot(f.vx, f.vy);
+  for (let i = 0; i < 3; i++) {
+    const baseA = Math.PI + (i - 1) * 0.38 + p.head * 0.5;
+    const len = (0.16 + Math.min(0.22, hsp * 0.5) + 0.04 * i) * H;
+    const bx0 = hx + Math.cos(baseA) * hr * 0.7, by0 = hy + Math.sin(baseA) * hr * 0.7;
+    const tx0 = bx0 + Math.cos(baseA + 0.15 * Math.sin(now * 0.01 + i + f.idx)) * len - clamp(vxL * 0.25, 0, 0.2) * H;
+    const ty0 = by0 + Math.sin(baseA) * len + clamp(f.vy * 0.2, -0.2, 0.2) * H;
+    const wvx = Math.cos(baseA + Math.PI / 2) * 0.045 * H, wvy = Math.sin(baseA + Math.PI / 2) * 0.045 * H;
+    ctx.beginPath();
+    ctx.moveTo(bx0 - wvx, by0 - wvy);
+    ctx.quadraticCurveTo(bx0 + Math.cos(baseA) * len * 0.4, by0 + Math.sin(baseA) * len * 0.4 - 0.02 * H, tx0, ty0);
+    ctx.quadraticCurveTo(bx0 + Math.cos(baseA) * len * 0.4 + wvx, by0 + Math.sin(baseA) * len * 0.4 + wvy, bx0 + wvx, by0 + wvy);
+    ctx.closePath();
+    ctx.fillStyle = i === 1 ? pal.hairHi : pal.hair;
+    ctx.fill();
+    ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 0.6; ctx.stroke();
+  }
+
+  // head: hair spikes behind face
   const spikes = [
     [-3.25, 0.20, 0.09, pal.hair], [-2.75, 0.25, 0.085, pal.hair], [-2.25, 0.23, 0.08, pal.hair],
     [-1.85, 0.18, 0.075, pal.hairHi], [-1.45, 0.14, 0.07, pal.hair], [-0.95, 0.12, 0.06, pal.hair],
@@ -1779,25 +1834,45 @@ function drawRig(ctx, f, pal, p, H, now) {
   ctx.quadraticCurveTo(hx - hr * 0.3, hy - hr * 0.48, hx - hr * 1.02, hy - hr * 0.05);
   ctx.closePath();
   ctx.fill(); ctx.stroke();
+  // expression
+  const hurt = f.state === 'HITSTUN' || f.state === 'GRABBED';
+  const shout = f.formTimer > 0 || (f.state === 'ATTACK' && f.move && f.move.frame >= f.move.def.firstActive);
   // eye
   const ex = hx + hr * 0.34, ey = hy - hr * 0.02;
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(ex - hr * 0.24, ey - hr * 0.04);
-  ctx.lineTo(ex + hr * 0.24, ey - hr * 0.18);
-  ctx.lineTo(ex + hr * 0.2, ey + hr * 0.12);
-  ctx.lineTo(ex - hr * 0.12, ey + hr * 0.14);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = pal.eye;
-  ctx.beginPath(); ctx.arc(ex + hr * 0.05, ey - hr * 0.01, hr * 0.15, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#141018';
-  ctx.beginPath(); ctx.arc(ex + hr * 0.06, ey - hr * 0.01, hr * 0.065, 0, Math.PI * 2); ctx.fill();
-  // brow (angry)
-  ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 1.5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(ex - hr * 0.32, ey - hr * 0.36); ctx.lineTo(ex + hr * 0.3, ey - hr * 0.2); ctx.stroke();
+  if (hurt) {
+    // squeezed shut
+    ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 1.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ex - hr * 0.2, ey - hr * 0.1); ctx.lineTo(ex, ey + hr * 0.08); ctx.lineTo(ex + hr * 0.22, ey - hr * 0.12); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(ex - hr * 0.24, ey - hr * 0.04);
+    ctx.lineTo(ex + hr * 0.24, ey - hr * (shout ? 0.26 : 0.18));
+    ctx.lineTo(ex + hr * 0.2, ey + hr * 0.12);
+    ctx.lineTo(ex - hr * 0.12, ey + hr * 0.14);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.eye;
+    ctx.beginPath(); ctx.arc(ex + hr * 0.05, ey - hr * 0.01, hr * 0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#141018';
+    ctx.beginPath(); ctx.arc(ex + hr * 0.06, ey - hr * 0.01, hr * 0.065, 0, Math.PI * 2); ctx.fill();
+    // brow (angry)
+    ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ex - hr * 0.32, ey - hr * (shout ? 0.42 : 0.34)); ctx.lineTo(ex + hr * 0.3, ey - hr * (shout ? 0.14 : 0.2)); ctx.stroke();
+  }
   // mouth
-  ctx.lineWidth = ow;
-  ctx.beginPath(); ctx.moveTo(hx + hr * 0.42, hy + hr * 0.5); ctx.lineTo(hx + hr * 0.72, hy + hr * 0.42); ctx.stroke();
+  ctx.strokeStyle = pal.outline;
+  if (shout || hurt) {
+    ctx.fillStyle = '#3a1420';
+    ctx.beginPath();
+    ctx.moveTo(hx + hr * 0.38, hy + hr * 0.44);
+    ctx.lineTo(hx + hr * 0.78, hy + hr * 0.38);
+    ctx.lineTo(hx + hr * 0.62, hy + hr * 0.72);
+    ctx.closePath(); ctx.fill();
+    ctx.lineWidth = ow * 0.9; ctx.stroke();
+  } else {
+    ctx.lineWidth = ow;
+    ctx.beginPath(); ctx.moveTo(hx + hr * 0.42, hy + hr * 0.5); ctx.lineTo(hx + hr * 0.72, hy + hr * 0.42); ctx.stroke();
+  }
 
   // scarf knot at neck
   ctx.fillStyle = pal.scarf; ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 0.8;
@@ -1851,6 +1926,7 @@ function boot() {
     side: [document.getElementById('side0'), document.getElementById('side1')],
     tag2: document.getElementById('tag1'),
     combo: [document.getElementById('combo0'), document.getElementById('combo1')],
+    callout: [document.getElementById('callout0'), document.getElementById('callout1')],
     clock: document.getElementById('clock')
   };
   let compiled, world;
@@ -1947,6 +2023,37 @@ function boot() {
     for (const k in virtual) virtual[k] = false;
     for (const b of tbtns) b.classList.remove('on');
   }
+  const subEls = {};
+  for (const el of document.querySelectorAll('#touch .ts')) subEls[el.dataset.sub] = el;
+  function setSub(name, text) {
+    const el = subEls[name];
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+  function updateMoveLabels(f) {
+    if (!f || !subEls.attack) return;
+    const v = virtual;
+    const up = !!v.upOnly || !!v.up;
+    const down = !!v.down;
+    const dir = (v.right ? 1 : 0) - (v.left ? 1 : 0);
+    let atk;
+    if (!f.grounded) {
+      if (up) atk = 'RISING FANG';
+      else if (down) atk = 'PYRE STOMP';
+      else if (dir === 0) atk = 'SPIN FLARE';
+      else atk = dir === f.facing ? 'METEOR HEEL' : 'BACKDRAFT';
+    } else if (up) atk = 'RISING EMBER';
+    else if (down) atk = 'ASH SWEEP';
+    else if (dir !== 0) atk = Math.abs(f.vx) > f.char.physics.run_speed * 0.75 ? 'FLARE LUNGE' : 'HEEL FANG';
+    else atk = 'SOL JAB';
+    setSub('attack', atk);
+    setSub('heavy', up ? 'PROMINENCE' : down ? 'EMBER CYCLONE' : 'SOLAR BREAKER');
+    let sp;
+    if (up) sp = 'FURNACE LIFT';
+    else if (down) sp = f.gauge >= 100 ? 'BLOODFEVER' : 'FEVER ' + Math.floor(f.gauge) + '%';
+    else if (dir !== 0) sp = 'CINDER RUSH';
+    else sp = 'EMBER LANCE';
+    setSub('special', sp);
+  }
 
   /* ---------- sfx ---------- */
   let actx = null, muted = false;
@@ -1992,6 +2099,7 @@ function boot() {
   let acc = 0;
   let last = performance.now();
   let brain = freshBrain();
+  let lastMoveObj = [null, null];
 
   function toggleFullscreen() {
     try {
@@ -2016,7 +2124,7 @@ function boot() {
     overlay.classList.remove('hidden');
     const touchHint = isTouch || wrap.classList.contains('touchmode');
     const p1col = touchHint
-      ? '<div class="kcol"><h4>P1 &mdash; TOUCH</h4><b>&#9664; &#9654;</b> move &middot; <b>&#9650;</b> jump &middot; <b>&#9660;</b> down / fast-fall<br><b>ATK</b> attack &middot; <b>HVY</b> smash (hold = charge) &middot; <b>SPC</b> special &middot; <b>SHD</b> shield<br><b>UP</b> + ATK / HVY / SPC = up-tilt, up-smash, up-special, uair<br><b>SHD</b> + <b>ATK</b> grab &middot; grab + <b>ATK</b> + direction throw &middot; no direction pummel</div>'
+      ? '<div class="kcol"><h4>P1 &mdash; TOUCH</h4><b>&#9664; &#9654;</b> move &middot; <b>&#9650;</b> jump &middot; <b>&#9660;</b> down / fast-fall<br><b>STRIKE</b> quick arts &middot; <b>SMASH</b> finisher (hold = charge) &middot; <b>EMBER</b> fire arts &middot; <b>GUARD</b> shield<br><b>UP</b> + STRIKE / SMASH / EMBER = rising ember, prominence, furnace lift, rising fang<br><b>GUARD</b> + <b>STRIKE</b> seizes &middot; grab + <b>STRIKE</b> + direction throws &middot; each button&rsquo;s sub-label names the move it will fire</div>'
       : '<div class="kcol"><h4>P1</h4><b>A / D</b> move &middot; <b>W</b> jump / up &middot; <b>S</b> down<br><b>F</b> attack &middot; <b>G</b> heavy &middot; <b>H</b> special &middot; <b>R</b> shield<br><b>W</b> + attack = up moves &middot; shield + attack = grab</div>';
     const p2col = opponent === 'cpu'
       ? '<div class="kcol c2"><h4>P2 &mdash; CPU</h4>Bench AI on the same sheet: chases, charges smashes, shields, grabs, anti-airs, recovers with double jump + up-special.</div>'
@@ -2030,7 +2138,7 @@ function boot() {
       '</div>' +
       '<div class="ov-btnrow"><button class="ovbtn primary" data-action="fight">FIGHT</button></div>' +
       '<div class="keys">' + p1col + p2col + '</div>' +
-      '<div class="ov-sub">shield + attack grabs &middot; grab + attack throws &middot; hold HVY to charge &middot; three stocks each</div>' +
+      '<div class="ov-sub">STRIKE / SMASH / EMBER / GUARD &middot; STRIKE + direction picks the art &middot; hold SMASH to charge &middot; three stocks each</div>' +
       '<div class="ov-btnrow">' +
         '<button class="ovbtn small" data-action="sound">SFX: ' + (muted ? 'OFF' : 'ON') + '</button>' +
         '<button class="ovbtn small" data-action="fullscreen">' + (document.fullscreenElement ? 'EXIT FULLSCREEN' : 'FULLSCREEN') + '</button>' +
@@ -2068,6 +2176,7 @@ function boot() {
     sfxInit();
     paused = false;
     resetCamera();
+    lastMoveObj = [null, null];
     world.setupRound();
     brain = freshBrain();
     mode = 'COUNTDOWN';
@@ -2399,6 +2508,19 @@ function boot() {
         ctx.beginPath(); ctx.arc(hbx, hby, r, 0, Math.PI * 2); ctx.fill();
         const prog = (fr - hb.frame_start + 1) / Math.max(1, hb.frame_end - hb.frame_start + 1);
         const dirA = Math.atan2(hby - fcy, hbx - fcx);
+        // motion streaks along the strike vector
+        const ux = Math.cos(dirA), uy = Math.sin(dirA);
+        ctx.strokeStyle = col.light;
+        ctx.globalAlpha = 0.5 * (1 - prog * 0.5);
+        ctx.lineWidth = Math.max(1.2, 2 * zm);
+        ctx.lineCap = 'round';
+        for (let k = -2; k <= 2; k++) {
+          if (k === 0) continue;
+          const off = k * r * 0.34;
+          const px0 = hbx - ux * r * 0.95 - uy * off, py0 = hby - uy * r * 0.95 + ux * off;
+          const len = r * (1.1 + 0.5 * (1 - prog)) * (1 - Math.abs(k) * 0.18);
+          ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px0 + ux * len, py0 + uy * len); ctx.stroke();
+        }
         ctx.globalAlpha = 0.8 * (1 - prog * 0.45);
         ctx.strokeStyle = col.light;
         ctx.lineWidth = Math.max(2, 5.5 * zm);
@@ -2442,7 +2564,24 @@ function boot() {
       ctx.translate(0, h * 0.5);
     }
     ctx.scale(f.facing, 1);
-    drawRig(ctx, f, pal, poseFor(f, now), h, now);
+    const bodyPose = poseFor(f, now);
+    // smear frames: ghost copies trailing behind an active strike
+    if (f.state === 'ATTACK' && f.move) {
+      const sd = f.move.def, sf = f.move.frame;
+      const slast = sd.hitboxes.length ? Math.max.apply(null, sd.hitboxes.map(hh => hh.frame_end)) : sd.firstActive;
+      if (sf >= sd.firstActive && sf <= slast) {
+        const sprog = (sf - sd.firstActive + 1) / Math.max(1, slast - sd.firstActive + 1);
+        const sm = 1 - sprog;
+        for (let k = 2; k >= 1; k--) {
+          ctx.save();
+          ctx.globalAlpha = 0.26 * sm / k;
+          ctx.translate(-0.055 * k * h, 0);
+          drawRig(ctx, f, pal, bodyPose, h, now);
+          ctx.restore();
+        }
+      }
+    }
+    drawRig(ctx, f, pal, bodyPose, h, now);
     if (f.hitlag > 0) {
       ctx.globalAlpha = 0.35;
       ctx.fillStyle = '#fff';
@@ -2495,11 +2634,89 @@ function boot() {
     ctx.restore();
   }
 
+  function drawSpeedFx(now) {
+    const amt = Math.max(world.speedFx || 0, world.slowmo > 0 ? 0.32 : 0);
+    if (amt <= 0.01) return;
+    const alive = world.fighters.filter(f => f.state !== 'KO');
+    let fx = VIEW_W / 2, fy = VIEW_H * 0.45;
+    if (alive.length) {
+      let mx = 0, my = 0;
+      for (const f of alive) { mx += f.x; my += f.y; }
+      mx /= alive.length; my /= alive.length;
+      const pt = w2s(mx, my + 0.9);
+      fx = pt[0]; fy = pt[1];
+    }
+    const R = Math.hypot(VIEW_W, VIEW_H);
+    ctx.save();
+    ctx.strokeStyle = '#ffe9d2';
+    ctx.lineCap = 'round';
+    const n = 34;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + (i % 2) * 0.045 + now * 0.0005;
+      const inner = R * (0.3 + (i % 4) * 0.05);
+      ctx.globalAlpha = Math.min(0.42, amt * 1.2) * (0.45 + 0.55 * ((i * 7) % 10) / 10);
+      ctx.lineWidth = (i % 3 === 0 ? 3.5 : 1.6) * CAM.zoom;
+      ctx.beginPath();
+      ctx.moveTo(fx + Math.cos(a) * inner, fy + Math.sin(a) * inner);
+      ctx.lineTo(fx + Math.cos(a) * R, fy + Math.sin(a) * R);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawImpactFrame(now) {
+    const im = world.impact;
+    if (!im || im.t <= 0) return;
+    const flip = Math.floor(im.t * 60) % 2 === 0;
+    const ink = flip ? '#150c14' : '#fff3e0';
+    ctx.fillStyle = flip ? '#fff3e0' : '#150c14';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    const sil = { hair: ink, hairHi: ink, jacket: ink, jacketHi: ink, trim: ink, pants: ink, skin: ink, scarf: ink, scarfHi: ink, glove: ink, boot: ink, belt: ink, outline: ink, eye: ink };
+    for (const f of world.fighters) {
+      if (f.state === 'KO') continue;
+      const ph = f.char.physics;
+      const h = ph.ecb_height * PX * CAM.zoom;
+      const [sx, sy] = w2s(f.x, f.y);
+      ctx.save();
+      ctx.translate(sx, sy);
+      if (f.state === 'HITSTUN' && f.tumble > 0) { ctx.translate(0, -h * 0.5); ctx.rotate(f.spin); ctx.translate(0, h * 0.5); }
+      ctx.scale(f.facing, 1);
+      drawRig(ctx, f, sil, poseFor(f, now), h, now);
+      ctx.restore();
+    }
+    const [ix, iy] = w2s(im.x, im.y);
+    const R = Math.hypot(VIEW_W, VIEW_H);
+    ctx.fillStyle = ink;
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + (i % 2 ? 0.09 : -0.05);
+      const half = (i % 3 === 0 ? 0.055 : 0.026);
+      const rIn = R * (0.12 + (i % 5) * 0.035);
+      const rOut = R * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(ix + Math.cos(a - half) * rIn, iy + Math.sin(a - half) * rIn);
+      ctx.lineTo(ix + Math.cos(a - half * 0.2) * rOut, iy + Math.sin(a - half * 0.2) * rOut);
+      ctx.lineTo(ix + Math.cos(a + half * 0.2) * rOut, iy + Math.sin(a + half * 0.2) * rOut);
+      ctx.lineTo(ix + Math.cos(a + half) * rIn, iy + Math.sin(a + half) * rIn);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.beginPath();
+    const spikes = 10, r0 = 14 * CAM.zoom, r1 = 95 * CAM.zoom;
+    for (let i = 0; i < spikes * 2; i++) {
+      const a = (i / (spikes * 2)) * Math.PI * 2;
+      const rr = (i % 2 === 0 ? r1 : r0) * (0.7 + 0.3 * Math.sin(i * 2.3 + now * 0.01));
+      const px = ix + Math.cos(a) * rr, py = iy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+
   function render(now) {
     ctx.save();
     if (world.shake > 0) ctx.translate((Math.random() * 2 - 1) * world.shake, (Math.random() * 2 - 1) * world.shake);
     drawBackground(now);
     drawStage();
+    drawSpeedFx(now);
     drawGhosts();
     drawRings();
     drawParticles();
@@ -2513,6 +2730,7 @@ function boot() {
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       ctx.globalAlpha = 1;
     }
+    if (world.impact && world.impact.t > 0) drawImpactFrame(now);
     if (world.koFlash > 0) drawKoFlash();
     if (fightFlash > 0) drawFightFlash();
   }
@@ -2568,9 +2786,12 @@ function boot() {
     last = now;
     if (dt > 0.25) dt = 0.25;
     let simDt = dt;
-    if (mode === 'FIGHT' && !paused && world.slowmo > 0) {
-      world.slowmo = Math.max(0, world.slowmo - dt);
-      simDt = dt * 0.26;
+    if (mode === 'FIGHT' && !paused) {
+      if (world.slowmo > 0) {
+        world.slowmo = Math.max(0, world.slowmo - dt);
+        simDt = dt * 0.26;
+      }
+      if (world.impact && world.impact.t > 0) world.impact.t = Math.max(0, world.impact.t - dt);
     }
 
     if (mode === 'COUNTDOWN') {
@@ -2608,6 +2829,23 @@ function boot() {
         if (world.over) { acc = 0; break; }
       }
       if (steps === 6) acc = 0;
+      for (let i = 0; i < 2; i++) {
+        const f = world.fighters[i];
+        if (f.move && f.move !== lastMoveObj[i]) {
+          lastMoveObj[i] = f.move;
+          const slot = f.move.slot;
+          if (slot === 'side_b' || slot === 'up_b' || slot === 'neutral_b' || slot === 'dashattack') {
+            world.speedFx = Math.max(world.speedFx, slot === 'neutral_b' ? 0.16 : 0.22);
+          }
+          if (CALLOUT_SLOTS.has(slot) && els.callout[i]) {
+            const el = els.callout[i];
+            el.textContent = MOVE_NAMES[slot] || '';
+            el.classList.remove('show');
+            void el.offsetWidth;
+            el.classList.add('show');
+          }
+        }
+      }
       if (fightFlash > 0) fightFlash--;
       if (world.over) showOver();
     } else {
@@ -2617,6 +2855,7 @@ function boot() {
     if (mode === 'FIGHT' && !paused) wrap.classList.add('fighting'); else wrap.classList.remove('fighting');
 
     updateCamera(dt);
+    updateMoveLabels(world.fighters[0]);
     render(now);
     updateHud();
     requestAnimationFrame(frame);
@@ -2629,7 +2868,7 @@ function boot() {
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') boot();
 if (typeof globalThis !== 'undefined') {
-  globalThis.RITMADA_ENGINE = { compileCharacter, World, Fighter, SOL_VARGA, RULES, STAGE, startMove, computeKB, blankInput, cpuInput, freshBrain, poseFor, MOVE_ANIM, PS, IDLE_POSE, mixPose, rigJoints, drawRig, PALETTES };
+  globalThis.RITMADA_ENGINE = { compileCharacter, World, Fighter, SOL_VARGA, RULES, STAGE, startMove, computeKB, blankInput, cpuInput, freshBrain, poseFor, MOVE_ANIM, PS, IDLE_POSE, mixPose, rigJoints, drawRig, PALETTES, MOVE_NAMES, CALLOUT_SLOTS };
 }
 </script>
 </body>

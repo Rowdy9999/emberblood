@@ -41,10 +41,17 @@ Up + attack / heavy / special gives up-tilt, uair, up-smash, up-special. `UP` on
 
 Characters are now procedural 2D fighters: spiky flame hair, anime eye and brow, jacket with trim, scarf ribbons that react to velocity, boots and gloves, cel outlines. Every move has wind-up / strike / follow-through poses (punches, kicks, uppercut, axe kick, back kick, flip kick, stomp, fireball cast, dash elbow, rising uppercut, Bloodfever power-up, grabs and throws). Crescent slash arcs, charge rings, hitlag flash.
 
+## v1.3.0 — anime impact pass + named arts
+
+- Impact frames (inverted ink/paper silhouettes + ink burst) on heavy hits only; KO gets a longer chain.
+- Smear copies + streak lines on active strikes, radial speed lines on specials and KO slow-mo, extra hitstop on heavy launches.
+- Expanding face expressions (shout / hurt / calm), velocity-reactive flame hair trail.
+- Touch buttons renamed to the actual arts: STRIKE, SMASH, EMBER, GUARD, UP, each with a live sub-label naming the move it will fire (SOL JAB, HEEL FANG, SOLAR BREAKER, EMBER LANCE, CINDER RUSH, FURNACE LIFT, BLOODFEVER…), plus italic move-name callouts when a smash/special/grab starts.
+
 ## Files
 
 - `index.html` — the whole game (data inlined, no dependencies)
 - `game/` — SPEC.md, JSON schema, character sheet, Android WebView wrapper sources
-- `apk/Emberblood-1.2.0.apk` — signed Android build (minSdk 28)
+- `apk/Emberblood-1.3.0.apk` — signed Android build (minSdk 28)
 
 Everything is data-driven: the character sheet is validated on load and fails closed on a bad sheet. Android build: `cd game/android && bash build.sh` (needs JDK, aapt2, d8, apksigner, android.jar).
