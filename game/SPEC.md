@@ -131,3 +131,12 @@ Up is the jump key: ground up-tilts/smashes/up-special resolve during the 4-fram
 - **Background**: two parallax ridge silhouettes (0.12 / 0.24 × camera px), moon glow offset 0.05, 26 drifting embers in 3 depths wrapping across the viewport.
 - **Audio layers**: hit = sine thud (85–120 Hz) + square crack + high triangle spark, all scaled by KB; shield ping 720→420 + 1180 blip; KO = 72→28 sine 0.7 s + 160→38 square + saw sweep; form = saw 180→640 + sine 360→980; landing thud by impact; land hook fires for every landing.
 - **HUD**: Bloodfever label/bar glow, pulsing red percent ≥ 120%, combo counter elements `#combo0/#combo1`.
+
+## Fighter rig (v1.2.0)
+Characters are drawn as procedural anime fighters, no image assets. Top-level data: `POSE_BASE`, `PS` (squat / shield / hurt / grabbed / hold / land / jump / fall / freefall), `MOVE_ANIM` (wind / hit / follow key poses for all 25 slots), `PALETTES` (P1 ember-orange / P2 blue-flame).
+
+- **Skeleton** (`rigJoints(pose, H)`): hip → torso vector (0.30H at lean `torso`) → shoulder → neck → head (0.13H, radius 0.105H); two legs (thigh 0.235H, shin 0.235H) and two arms (upper 0.155H, forearm 0.155H). Angles are canvas-space radians in local coords (forward = +x, down = +y). Idle stance: hip −0.445H, torso lean 0.16, staggered legs, lead guard fist forward, rear fist by the head.
+- **Animation** (`poseFor(f, now)`): attack timeline split at `firstActive` and last hitbox frame — startup blends idle→wind (smoothstep), active blends wind→hit over the first half then hit→follow, recovery blends follow→idle. Guard/run/jump/fall/tumble/shield/grab states use `PS`; run is a procedural 2-bone cycle; idle gets breathing offsets.
+- **Rendering** (`drawRig`): cel-shaded limbs (dark outline stroke + fill bone), jacket torso path with trim stripe, belt, shoulder guard, pants, boots, gloves, sleeve band, spiky flame hair (8 spikes with wave + highlight pair), anime eye with iris/brow, mouth, scarf knot and two velocity-reactive scarf ribbons (stretch + lag from `vx/vy`, sine wave). Mirrored by `ctx.scale(facing, 1)`; tumble rotates the rig around body center by `spin`.
+- **Hit fx**: active hitbox still draws the soft glow plus a white-hot crescent slash arc sweeping along the strike direction; charge ring; form hand glow on both fists; hitlag white body flash; shield bubble; form aura in world space.
+- **Poses verified** by numeric joint sanity + rasterized contact sheet (`pose_sheet.png`, 24 poses) before shipping.

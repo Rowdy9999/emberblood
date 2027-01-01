@@ -37,10 +37,14 @@ Up + attack / heavy / special gives up-tilt, uair, up-smash, up-special. `UP` on
 - Tumble spin on strong launches, afterimage trails on dashes/launches/Bloodfever, landing dust, idle/run/attack lean animation.
 - Parallax ridge background with drifting embers; layered synth SFX (thud + crack + spark per hit, sub-drop KO, form sweep, landing thud).
 
+## v1.2.0 — animated anime fighters
+
+Characters are now procedural 2D fighters: spiky flame hair, anime eye and brow, jacket with trim, scarf ribbons that react to velocity, boots and gloves, cel outlines. Every move has wind-up / strike / follow-through poses (punches, kicks, uppercut, axe kick, back kick, flip kick, stomp, fireball cast, dash elbow, rising uppercut, Bloodfever power-up, grabs and throws). Crescent slash arcs, charge rings, hitlag flash.
+
 ## Files
 
 - `index.html` — the whole game (data inlined, no dependencies)
 - `game/` — SPEC.md, JSON schema, character sheet, Android WebView wrapper sources
-- `apk/Emberblood-1.1.0.apk` — signed Android build (minSdk 28)
+- `apk/Emberblood-1.2.0.apk` — signed Android build (minSdk 28)
 
 Everything is data-driven: the character sheet is validated on load and fails closed on a bad sheet. Android build: `cd game/android && bash build.sh` (needs JDK, aapt2, d8, apksigner, android.jar).

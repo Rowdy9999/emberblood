@@ -1395,6 +1395,435 @@ function cpuInput(brain, world, me, op) {
   return applyBrain(brain, inp);
 }
 
+/* ---------- fighter rig: poses, joints, drawing (procedural, no assets) ---------- */
+const POSE_BASE = {
+  hipX: 0, hipY: -0.445, torso: 0.16, head: -0.04,
+  armF: [0.55, -0.75], armB: [-2.25, -1.15],
+  legF: [1.2, 1.68], legB: [2.12, 1.34]
+};
+function mkPose(o) {
+  return {
+    hipX: o.hipX !== undefined ? o.hipX : POSE_BASE.hipX,
+    hipY: o.hipY !== undefined ? o.hipY : POSE_BASE.hipY,
+    torso: o.torso !== undefined ? o.torso : POSE_BASE.torso,
+    head: o.head !== undefined ? o.head : POSE_BASE.head,
+    armF: o.armF ? [o.armF[0], o.armF[1]] : [POSE_BASE.armF[0], POSE_BASE.armF[1]],
+    armB: o.armB ? [o.armB[0], o.armB[1]] : [POSE_BASE.armB[0], POSE_BASE.armB[1]],
+    legF: o.legF ? [o.legF[0], o.legF[1]] : [POSE_BASE.legF[0], POSE_BASE.legF[1]],
+    legB: o.legB ? [o.legB[0], o.legB[1]] : [POSE_BASE.legB[0], POSE_BASE.legB[1]]
+  };
+}
+function copyPose(p) {
+  return { hipX: p.hipX, hipY: p.hipY, torso: p.torso, head: p.head, armF: [p.armF[0], p.armF[1]], armB: [p.armB[0], p.armB[1]], legF: [p.legF[0], p.legF[1]], legB: [p.legB[0], p.legB[1]] };
+}
+function mixPose(a, b, t) {
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const u = 1 - t;
+  return {
+    hipX: a.hipX * u + b.hipX * t, hipY: a.hipY * u + b.hipY * t,
+    torso: a.torso * u + b.torso * t, head: a.head * u + b.head * t,
+    armF: [a.armF[0] * u + b.armF[0] * t, a.armF[1] * u + b.armF[1] * t],
+    armB: [a.armB[0] * u + b.armB[0] * t, a.armB[1] * u + b.armB[1] * t],
+    legF: [a.legF[0] * u + b.legF[0] * t, a.legF[1] * u + b.legF[1] * t],
+    legB: [a.legB[0] * u + b.legB[0] * t, a.legB[1] * u + b.legB[1] * t]
+  };
+}
+const IDLE_POSE = mkPose({});
+function anim(w, h, fo) { return { wind: mkPose(w), hit: mkPose(h), follow: mkPose(fo || h) }; }
+
+const PS = {
+  squat: mkPose({ hipY: -0.36, torso: 0.32, legF: [1.05, 2.05], legB: [2.15, 1.70], armF: [0.9, 0.3], armB: [-1.9, -1.4] }),
+  shield: mkPose({ hipY: -0.41, torso: 0.22, legF: [1.05, 1.9], legB: [2.2, 1.45], armF: [0.35, -1.35], armB: [0.6, -1.15], head: 0.05 }),
+  hurt: mkPose({ torso: -0.35, armF: [-2.2, -2.5], armB: [-2.65, -2.2], legF: [0.9, 1.35], legB: [1.8, 1.2], head: 0.2 }),
+  grabbed: mkPose({ torso: 0.1, armF: [0.9, 1.2], armB: [-2.4, -2.0], legF: [1.3, 1.7], legB: [2.0, 1.6] }),
+  hold: mkPose({ torso: 0.18, armF: [0.1, 0.25], armB: [0.05, 0.2], legF: [1.2, 1.7], legB: [2.1, 1.4] }),
+  land: mkPose({ hipY: -0.35, torso: 0.4, legF: [0.95, 2.0], legB: [2.25, 1.75], armF: [0.9, 0.4], armB: [-1.8, -1.2] }),
+  jump: mkPose({ torso: 0.15, legF: [1.0, 1.9], legB: [1.55, 2.1], armF: [-0.9, -1.5], armB: [-2.4, -1.7] }),
+  fall: mkPose({ torso: 0.05, legF: [1.35, 1.75], legB: [1.8, 1.6], armF: [0.5, -0.2], armB: [-2.3, -1.5] }),
+  freefall: mkPose({ torso: 0.2, legF: [1.15, 1.8], legB: [1.95, 1.55], armF: [0.8, 0.2], armB: [-2.5, -2.0], head: 0.1 })
+};
+
+const MOVE_ANIM = {
+  jab1: anim(
+    { torso: 0.02, armF: [2.3, 0.2], armB: [-2.2, -1.05] },
+    { torso: 0.38, hipX: 0.04, armF: [-0.02, 0.0], armB: [-2.0, -1.5], head: -0.06, legF: [1.05, 1.62], legB: [2.32, 1.25] },
+    { torso: 0.32, hipX: 0.03, armF: [0.15, 0.08], armB: [-2.0, -1.45], legF: [1.08, 1.66], legB: [2.28, 1.28] }
+  ),
+  jab2: anim(
+    { torso: 0.05, armF: [0.5, -0.8], armB: [2.5, 0.25] },
+    { torso: 0.48, hipX: 0.06, armF: [-1.9, -1.35], armB: [0.02, 0.0], head: -0.08, legF: [1.05, 1.62], legB: [2.32, 1.25] },
+    { torso: 0.4, hipX: 0.05, armF: [-2.0, -1.3], armB: [0.16, 0.08], legF: [1.08, 1.66], legB: [2.28, 1.28] }
+  ),
+  jab3: anim(
+    { torso: 0.2, hipY: -0.41, armF: [2.1, 0.7], armB: [-2.1, -1.1] },
+    { torso: 0.45, hipX: 0.07, armF: [-1.15, -1.05], armB: [-1.95, -1.2], head: -0.1, legF: [1.0, 1.58], legB: [2.36, 1.22] },
+    { torso: 0.35, hipX: 0.05, armF: [-0.75, -0.7], armB: [-2.0, -1.25], legF: [1.08, 1.66], legB: [2.28, 1.28] }
+  ),
+  ftilt: anim(
+    { torso: 0.05, hipX: -0.03, armF: [0.45, -0.85], armB: [-1.6, -1.2], legF: [1.45, 2.1], legB: [2.05, 1.5] },
+    { torso: 0.02, hipX: 0.02, armF: [1.2, 0.8], armB: [-1.9, -1.45], legF: [-0.05, 0.02], legB: [2.1, 1.5], head: 0.02 },
+    { torso: 0.06, armF: [1.0, 0.6], armB: [-1.9, -1.4], legF: [0.2, 0.35], legB: [2.1, 1.5] }
+  ),
+  utilt: anim(
+    { torso: 0.35, hipY: -0.37, armF: [1.6, 0.9], armB: [-2.2, -1.2], legF: [0.95, 1.9], legB: [2.15, 1.55] },
+    { torso: -0.1, hipY: -0.42, armF: [-1.45, -1.55], armB: [-2.2, -1.1], legF: [1.15, 1.72], legB: [2.15, 1.4], head: -0.15 },
+    { torso: -0.05, armF: [-1.3, -1.5], armB: [-2.2, -1.1], legF: [1.18, 1.7], legB: [2.15, 1.38] }
+  ),
+  dtilt: anim(
+    { torso: 0.42, hipY: -0.36, armF: [0.4, -0.6], armB: [0.9, 0.6], legF: [1.2, 2.0], legB: [2.2, 1.6] },
+    { torso: 0.55, hipY: -0.33, armF: [1.3, 0.5], armB: [1.5, 0.4], legF: [0.3, 0.12], legB: [2.25, 1.6], head: -0.05 },
+    { torso: 0.45, hipY: -0.38, armF: [1.1, 0.5], armB: [1.3, 0.5], legF: [0.55, 0.5], legB: [2.2, 1.55] }
+  ),
+  dashattack: anim(
+    { torso: 0.6, hipY: -0.4, armF: [2.2, 0.5], armB: [2.3, 0.6], legF: [1.2, 2.0], legB: [2.2, 1.6] },
+    { torso: 0.72, hipX: 0.05, hipY: -0.4, armB: [-0.08, 0.06], armF: [1.35, 0.95], legF: [0.82, 1.38], legB: [2.55, 1.2], head: -0.16 },
+    { torso: 0.6, hipX: 0.03, armB: [0.2, 0.2], armF: [1.2, 0.8], legF: [0.95, 1.55], legB: [2.4, 1.25] }
+  ),
+  fsmash: anim(
+    { torso: -0.15, hipX: -0.05, hipY: -0.41, armF: [2.4, 0.4], armB: [2.3, 0.5], legF: [1.28, 1.72], legB: [2.06, 1.34] },
+    { torso: 0.55, hipX: 0.08, hipY: -0.42, armF: [-0.05, 0.0], armB: [0.02, 0.05], head: -0.1, legF: [1.0, 1.58], legB: [2.36, 1.22] },
+    { torso: 0.48, hipX: 0.06, armF: [0.14, 0.1], armB: [0.2, 0.14], legF: [1.06, 1.64], legB: [2.3, 1.26] }
+  ),
+  usmash: anim(
+    { torso: 0.4, hipY: -0.36, armF: [1.7, 0.9], armB: [1.6, 0.8], legF: [0.95, 1.95], legB: [2.15, 1.6] },
+    { torso: -0.15, hipY: -0.42, armF: [-1.5, -1.55], armB: [-1.35, -1.45], head: -0.2, legF: [1.12, 1.75], legB: [2.16, 1.42] },
+    { torso: -0.08, armF: [-1.45, -1.55], armB: [-1.3, -1.5], legF: [1.15, 1.72], legB: [2.15, 1.4] }
+  ),
+  dsmash: anim(
+    { torso: 0.3, hipY: -0.37, armF: [0.6, 0.2], armB: [-2.5, -2.2], legF: [1.0, 1.95], legB: [2.2, 1.6] },
+    { torso: 0.25, hipY: -0.38, armF: [0.45, -0.35], armB: [-2.7, -2.4], legF: [0.28, 1.25], legB: [2.9, 1.25], head: -0.05 },
+    { torso: 0.3, hipY: -0.38, armF: [0.6, 0.2], armB: [-2.5, -2.1], legF: [0.8, 1.7], legB: [2.4, 1.4] }
+  ),
+  nair: anim(
+    { torso: 0.15, legF: [1.1, 1.9], legB: [1.7, 2.1], armF: [0.8, 0.2], armB: [-2.0, -1.4] },
+    { torso: 0.1, armF: [0.5, 0.1], armB: [-2.75, -2.55], legF: [0.5, 0.7], legB: [2.2, 2.0], head: 0.05 },
+    { torso: 0.12, armF: [0.6, 0.2], armB: [-2.6, -2.2], legF: [0.8, 1.2], legB: [2.1, 1.9] }
+  ),
+  fair: anim(
+    { torso: -0.2, armF: [-1.9, -2.2], armB: [-2.2, -2.4], legF: [-1.2, -1.6], legB: [1.9, 1.7], head: 0.1 },
+    { torso: 0.55, hipX: 0.04, armF: [1.8, 1.2], armB: [-2.6, -1.8], legF: [0.55, 0.25], legB: [2.1, 1.7], head: -0.1 },
+    { torso: 0.45, armF: [1.6, 1.0], armB: [-2.5, -1.8], legF: [0.7, 0.5], legB: [2.1, 1.65] }
+  ),
+  bair: anim(
+    { torso: 0.35, armF: [0.6, -0.6], armB: [-2.4, -1.6], legF: [1.25, 1.7], legB: [1.4, 2.2] },
+    { torso: 0.15, armF: [0.2, -0.4], armB: [-0.3, -0.9], legF: [1.25, 1.7], legB: [3.0, 3.1], head: 0.05 },
+    { torso: 0.2, armF: [0.3, -0.4], armB: [-0.6, -1.0], legF: [1.25, 1.7], legB: [2.7, 2.6] }
+  ),
+  uair: anim(
+    { torso: 0.1, legF: [1.2, 2.0], legB: [1.6, 2.2], armF: [0.7, 0.2], armB: [-2.1, -1.5] },
+    { torso: -0.2, armF: [1.9, 1.5], armB: [-2.4, -2.0], legF: [-1.5, -1.75], legB: [1.6, 2.4], head: 0.1 },
+    { torso: -0.1, armF: [1.7, 1.3], armB: [-2.4, -1.9], legF: [-1.3, -1.6], legB: [1.7, 2.3] }
+  ),
+  dair: anim(
+    { torso: 0.3, armF: [-1.6, -2.0], armB: [-2.3, -2.5], legF: [0.9, 2.4], legB: [1.3, 2.5], hipY: -0.44 },
+    { torso: 0.1, armF: [-2.0, -2.3], armB: [-2.4, -2.6], legF: [1.55, 1.6], legB: [1.65, 1.55], head: 0.1 },
+    { torso: 0.12, armF: [-1.9, -2.2], armB: [-2.4, -2.5], legF: [1.55, 1.62], legB: [1.65, 1.58] }
+  ),
+  neutral_b: anim(
+    { torso: 0.22, hipY: -0.4, armF: [2.4, 1.9], armB: [2.45, 1.95], legF: [1.15, 1.85], legB: [2.15, 1.5] },
+    { torso: 0.4, hipX: 0.04, armF: [-0.05, 0.0], armB: [0.02, 0.05], head: -0.06, legF: [1.08, 1.66], legB: [2.3, 1.28] },
+    { torso: 0.34, hipX: 0.03, armF: [0.12, 0.08], armB: [0.18, 0.12], legF: [1.12, 1.7], legB: [2.26, 1.32] }
+  ),
+  side_b: anim(
+    { torso: 0.55, hipY: -0.4, armF: [2.2, 0.5], armB: [2.3, 0.6], legF: [1.2, 2.0], legB: [2.2, 1.6] },
+    { torso: 0.76, hipX: 0.05, hipY: -0.4, armB: [0.18, 0.06], armF: [1.35, 0.95], legF: [0.82, 1.38], legB: [2.55, 1.2], head: -0.16 },
+    { torso: 0.66, hipX: 0.03, armB: [0.28, 0.2], armF: [1.25, 0.85], legF: [0.92, 1.5], legB: [2.45, 1.24] }
+  ),
+  up_b: anim(
+    { torso: 0.3, hipY: -0.36, armF: [1.5, 0.8], armB: [1.4, 0.7], legF: [0.95, 1.95], legB: [2.15, 1.6] },
+    { torso: -0.1, hipY: -0.43, armF: [-1.5, -1.55], armB: [0.6, 0.25], legF: [1.2, 2.2], legB: [1.95, 1.25], head: -0.2 },
+    { torso: -0.06, armF: [-1.45, -1.5], armB: [0.7, 0.3], legF: [1.25, 2.15], legB: [1.95, 1.3] }
+  ),
+  down_b: anim(
+    { torso: 0.35, hipY: -0.36, armF: [1.2, 1.0], armB: [1.2, 1.0], legF: [0.95, 1.95], legB: [2.15, 1.6], head: 0.15 },
+    { torso: 0.08, hipY: -0.42, armF: [0.75, 0.2], armB: [-2.55, -2.2], legF: [1.02, 1.85], legB: [2.18, 1.55], head: -0.22 },
+    { torso: 0.12, hipY: -0.42, armF: [0.8, 0.3], armB: [-2.45, -2.1], legF: [1.05, 1.82], legB: [2.16, 1.52], head: -0.15 }
+  ),
+  grab: anim(
+    { torso: 0.2, armF: [2.2, 0.5], armB: [-2.1, -1.2] },
+    { torso: 0.45, hipX: 0.04, armF: [0.0, 0.0], armB: [-0.1, 0.0], head: -0.05, legF: [1.05, 1.62], legB: [2.32, 1.25] },
+    { torso: 0.36, armF: [0.2, 0.25], armB: [0.1, 0.2], legF: [1.08, 1.66], legB: [2.28, 1.28] }
+  ),
+  pummel: anim(
+    { torso: 0.15, armF: [0.45, 0.35], armB: [0.4, 0.3], legF: [1.2, 1.7], legB: [2.1, 1.4] },
+    { torso: 0.42, hipX: 0.03, armF: [0.6, 0.2], armB: [0.55, 0.18], legF: [0.85, 1.6], legB: [2.15, 1.35], head: -0.08 },
+    { torso: 0.25, armF: [0.5, 0.3], armB: [0.45, 0.28], legF: [1.05, 1.68], legB: [2.1, 1.4] }
+  ),
+  fthrow: anim(
+    { torso: 0.15, armF: [0.15, 0.1], armB: [0.05, 0.05], legF: [1.2, 1.7], legB: [2.1, 1.4] },
+    { torso: 0.6, hipX: 0.05, armF: [-0.02, 0.0], armB: [0.04, 0.02], legF: [1.0, 1.58], legB: [2.36, 1.22], head: -0.1 },
+    { torso: 0.45, armF: [0.15, 0.1], armB: [0.2, 0.15], legF: [1.1, 1.66], legB: [2.28, 1.28] }
+  ),
+  bthrow: anim(
+    { torso: -0.1, armF: [0.1, 0.1], armB: [-0.1, 0.0], legF: [1.2, 1.7], legB: [2.1, 1.4] },
+    { torso: -0.5, hipX: -0.04, armF: [0.6, 0.3], armB: [-2.6, -2.4], legF: [1.25, 1.75], legB: [1.95, 1.35], head: 0.1 },
+    { torso: -0.3, armF: [0.4, 0.25], armB: [-2.3, -2.0], legF: [1.2, 1.72], legB: [2.05, 1.4] }
+  ),
+  uthrow: anim(
+    { torso: 0.25, hipY: -0.38, armF: [0.7, 0.4], armB: [0.6, 0.35], legF: [1.0, 1.9], legB: [2.15, 1.55] },
+    { torso: -0.12, armF: [-1.45, -1.45], armB: [-1.35, -1.38], legF: [1.12, 1.74], legB: [2.16, 1.42], head: -0.18 },
+    { torso: -0.05, armF: [-1.3, -1.4], armB: [-1.2, -1.35], legF: [1.15, 1.72], legB: [2.15, 1.4] }
+  ),
+  dthrow: anim(
+    { torso: 0.25, armF: [0.3, 0.3], armB: [0.2, 0.25], legF: [1.15, 1.75], legB: [2.15, 1.45] },
+    { torso: 0.55, hipY: -0.33, armF: [0.9, 0.7], armB: [0.85, 0.65], legF: [0.95, 1.95], legB: [2.25, 1.65], head: -0.05 },
+    { torso: 0.45, hipY: -0.38, armF: [0.9, 0.7], armB: [0.85, 0.65], legF: [1.05, 1.85], legB: [2.22, 1.58] }
+  )
+};
+
+function runPose(f, now) {
+  const ph = now * 0.022 + f.idx * 1.7;
+  const s = Math.sin(ph);
+  return mkPose({
+    torso: 0.42,
+    hipY: -0.43 + Math.abs(s) * 0.02,
+    head: -0.12,
+    legF: [Math.PI / 2 + s * 0.85 - 0.15, Math.PI / 2 - Math.max(0, s) * 0.2 - 0.55 * Math.max(0, -s)],
+    legB: [Math.PI / 2 - s * 0.85 - 0.15, Math.PI / 2 - Math.max(0, -s) * 0.2 - 0.55 * Math.max(0, s)],
+    armF: [0.55 - s * 1.0, 0.25 - s * 1.4],
+    armB: [0.55 + s * 1.0, 0.25 + s * 1.4]
+  });
+}
+function idlePose(f, now) {
+  const p = copyPose(IDLE_POSE);
+  const b = Math.sin(now * 0.004 + f.idx * 2.1);
+  p.hipY += b * 0.008;
+  p.armF[0] += b * 0.04; p.armF[1] -= b * 0.05;
+  p.armB[0] -= b * 0.03; p.armB[1] += b * 0.04;
+  p.head += b * 0.015;
+  return p;
+}
+function easePose(t) { return t * t * (3 - 2 * t); }
+function poseFor(f, now) {
+  if (f.state === 'ATTACK' && f.move) {
+    const def = f.move.def, fr = f.move.frame, an = MOVE_ANIM[f.move.slot];
+    if (an) {
+      const fa = def.firstActive;
+      const la = def.hitboxes.length ? Math.max.apply(null, def.hitboxes.map(h => h.frame_end)) : fa;
+      if (fr < fa) return mixPose(IDLE_POSE, an.wind, easePose(clamp(fr / Math.max(1, def.startup), 0, 1)));
+      if (fr <= la) {
+        const n = Math.max(1, la - fa + 1);
+        const t = clamp((fr - fa + 1) / n, 0, 1);
+        return t < 0.5 ? mixPose(an.wind, an.hit, easePose(t / 0.5)) : mixPose(an.hit, an.follow, (t - 0.5) / 0.5);
+      }
+      const t = clamp((fr - la) / Math.max(1, def.total - la), 0, 1);
+      return mixPose(an.follow, IDLE_POSE, easePose(t));
+    }
+  }
+  switch (f.state) {
+    case 'SQUAT': return mixPose(IDLE_POSE, PS.squat, easePose(clamp(1 - f.squatTimer / Math.max(1, f.char.physics.jump_squat), 0, 1)));
+    case 'SHIELD': return PS.shield;
+    case 'HITSTUN': return PS.hurt;
+    case 'GRABBED': return PS.grabbed;
+    case 'HOLD': return PS.hold;
+    case 'LANDLAG': return PS.land;
+    case 'RUN': return runPose(f, now);
+    case 'FALL': return f.vy > 0 ? PS.jump : PS.fall;
+    case 'FREEFALL': return PS.freefall;
+    default: return idlePose(f, now);
+  }
+}
+
+function rigJoints(p, H) {
+  const hip = [p.hipX * H, p.hipY * H];
+  const torsoV = [Math.sin(p.torso) * 0.30 * H, -Math.cos(p.torso) * 0.30 * H];
+  const shoulder = [hip[0] + torsoV[0], hip[1] + torsoV[1]];
+  const neck = [shoulder[0] + torsoV[0] * 0.18, shoulder[1] + torsoV[1] * 0.18];
+  const ha = p.torso + p.head;
+  const head = [neck[0] + Math.sin(ha) * 0.13 * H, neck[1] - Math.cos(ha) * 0.13 * H];
+  const legLen = 0.235 * H, armLen = 0.155 * H;
+  const leg = (arr, hx) => {
+    const a = [hip[0] + hx * H, hip[1] + 0.02 * H];
+    const k = [a[0] + Math.cos(arr[0]) * legLen, a[1] + Math.sin(arr[0]) * legLen];
+    const ft = [k[0] + Math.cos(arr[1]) * legLen, k[1] + Math.sin(arr[1]) * legLen];
+    return { a, k, ft };
+  };
+  const arm = (arr, sx) => {
+    const s = [shoulder[0] + sx * H, shoulder[1] + 0.02 * H];
+    const e = [s[0] + Math.cos(arr[0]) * armLen, s[1] + Math.sin(arr[0]) * armLen];
+    const hd = [e[0] + Math.cos(arr[1]) * armLen, e[1] + Math.sin(arr[1]) * armLen];
+    return { s, e, hd };
+  };
+  return { hip, shoulder, neck, head, ha, hr: 0.105 * H, torsoV, LF: leg(p.legF, 0.05), LB: leg(p.legB, -0.05), AF: arm(p.armF, 0.045), AB: arm(p.armB, -0.045) };
+}
+
+const PALETTES = [
+  { hair: '#ff6a3d', hairHi: '#ffd166', jacket: '#2a1b33', jacketHi: '#422749', trim: '#ff8a4d', pants: '#161a27', skin: '#f6d9c0', scarf: '#ff5d3a', scarfHi: '#ffb347', glove: '#ffb347', boot: '#241820', belt: '#0f0b12', outline: '#1b0e13', eye: '#ffb347' },
+  { hair: '#3fd2ff', hairHi: '#c4f3ff', jacket: '#15203a', jacketHi: '#243458', trim: '#5fd8ff', pants: '#101624', skin: '#f6d9c0', scarf: '#2fb8ee', scarfHi: '#9fe8ff', glove: '#9fe8ff', boot: '#162030', belt: '#0a0f1a', outline: '#0c1320', eye: '#5fd8ff' }
+];
+
+function drawRig(ctx, f, pal, p, H, now) {
+  const ow = Math.max(1.2, H * 0.016);
+  const J = rigJoints(p, H);
+  const hip = J.hip, shoulder = J.shoulder, neck = J.neck, head = J.head, hr = J.hr;
+  const torsoV = J.torsoV;
+
+  const bone = (a, b, w, fill) => {
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = pal.outline; ctx.lineWidth = w * H + ow * 2;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.strokeStyle = fill; ctx.lineWidth = w * H;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  };
+  const boot = (ft) => {
+    ctx.fillStyle = pal.boot; ctx.strokeStyle = pal.outline; ctx.lineWidth = ow;
+    ctx.beginPath(); ctx.ellipse(ft[0] + 0.03 * H, ft[1] + 0.01 * H, 0.075 * H, 0.038 * H, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  };
+  const glove = (hd) => {
+    ctx.fillStyle = pal.glove; ctx.strokeStyle = pal.outline; ctx.lineWidth = ow;
+    ctx.beginPath(); ctx.arc(hd[0], hd[1], 0.048 * H, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  };
+
+  // scarf ribbons (behind body)
+  const vxL = f.vx * f.facing;
+  const stretch = 1 + clamp(Math.abs(vxL) * 1.4, 0, 0.55);
+  const lagY = clamp(f.vy * 0.45, -0.3, 0.3) * H;
+  const drawTail = (baseX, baseY, len, width, phase, shade) => {
+    const N = 5, pts = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const wave = Math.sin(now * 0.009 - t * 5.2 + phase + f.idx) * 0.055 * H * t;
+      pts.push([baseX - len * t, baseY + lagY * t * 0.8 + wave + 0.03 * H * t * t]);
+    }
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1] - width * H * 0.5);
+    for (let i = 1; i <= N; i++) ctx.lineTo(pts[i][0], pts[i][1] - width * H * (1 - i / N * 0.82) * 0.5);
+    for (let i = N; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1] + width * H * (1 - i / N * 0.82) * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = shade; ctx.fill();
+    ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 0.8; ctx.stroke();
+  };
+  drawTail(neck[0] - 0.04 * H, neck[1] + 0.05 * H, 0.44 * H * stretch, 0.085, 0.4, pal.scarf);
+  drawTail(shoulder[0] - 0.06 * H, shoulder[1] + 0.02 * H, 0.34 * H * stretch, 0.065, 2.0, pal.scarfHi);
+
+  // back leg + back arm
+  bone(J.LB.a, J.LB.k, 0.095, pal.pants);
+  bone(J.LB.k, J.LB.ft, 0.07, pal.pants);
+  boot(J.LB.ft);
+  bone(J.AB.s, J.AB.e, 0.075, pal.jacket);
+  bone(J.AB.e, J.AB.hd, 0.06, pal.jacket);
+  glove(J.AB.hd);
+
+  // torso
+  const tl = Math.hypot(torsoV[0], torsoV[1]) || 1;
+  const perp = [-torsoV[1] / tl, torsoV[0] / tl];
+  const wS = 0.125 * H, wW = 0.085 * H;
+  const sL = [shoulder[0] - perp[0] * wS, shoulder[1] - perp[1] * wS];
+  const sR = [shoulder[0] + perp[0] * wS, shoulder[1] + perp[1] * wS];
+  const wL = [hip[0] - perp[0] * wW, hip[1] - perp[1] * wW + 0.03 * H];
+  const wR = [hip[0] + perp[0] * wW, hip[1] + perp[1] * wW + 0.03 * H];
+  const top = [shoulder[0] + torsoV[0] * 0.08, shoulder[1] + torsoV[1] * 0.08];
+  ctx.beginPath();
+  ctx.moveTo(sL[0], sL[1]);
+  ctx.quadraticCurveTo(top[0] - perp[0] * wS * 0.55, top[1] - perp[1] * wS * 0.55, sR[0], sR[1]);
+  ctx.quadraticCurveTo(shoulder[0] + perp[0] * wS * 0.85 + torsoV[0] * 0.45, shoulder[1] + perp[1] * wS * 0.85 + torsoV[1] * 0.45, wR[0], wR[1]);
+  ctx.quadraticCurveTo(hip[0] + perp[0] * wW * 0.7, hip[1] + perp[1] * wW * 0.7 + 0.055 * H, hip[0], hip[1] + 0.06 * H);
+  ctx.quadraticCurveTo(hip[0] - perp[0] * wW * 0.7, hip[1] - perp[1] * wW * 0.7 + 0.055 * H, wL[0], wL[1]);
+  ctx.quadraticCurveTo(shoulder[0] - perp[0] * wS * 0.85 + torsoV[0] * 0.45, shoulder[1] - perp[1] * wS * 0.85 + torsoV[1] * 0.45, sL[0], sL[1]);
+  ctx.closePath();
+  ctx.fillStyle = pal.jacket; ctx.fill();
+  ctx.strokeStyle = pal.outline; ctx.lineWidth = ow; ctx.stroke();
+  // jacket trim stripe
+  ctx.strokeStyle = pal.trim; ctx.lineWidth = 0.026 * H; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(shoulder[0] + torsoV[0] * 0.16, shoulder[1] + torsoV[1] * 0.16);
+  ctx.lineTo(hip[0] + torsoV[0] * 0.14, hip[1] + torsoV[1] * 0.14 - 0.01 * H);
+  ctx.stroke();
+  // belt
+  ctx.strokeStyle = pal.belt; ctx.lineWidth = 0.03 * H;
+  ctx.beginPath(); ctx.moveTo(wL[0], wL[1] + 0.012 * H); ctx.lineTo(wR[0], wR[1] + 0.012 * H); ctx.stroke();
+  // shoulder guard
+  ctx.fillStyle = pal.jacketHi; ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 0.8;
+  ctx.beginPath(); ctx.ellipse(shoulder[0] + 0.045 * H - 0.02 * H, shoulder[1] + 0.01 * H, 0.075 * H, 0.05 * H, p.torso + 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // front leg
+  bone(J.LF.a, J.LF.k, 0.1, pal.pants);
+  bone(J.LF.k, J.LF.ft, 0.075, pal.pants);
+  boot(J.LF.ft);
+
+  // head: hair spikes behind face
+  const hx = head[0], hy = head[1];
+  const spikes = [
+    [-3.25, 0.20, 0.09, pal.hair], [-2.75, 0.25, 0.085, pal.hair], [-2.25, 0.23, 0.08, pal.hair],
+    [-1.85, 0.18, 0.075, pal.hairHi], [-1.45, 0.14, 0.07, pal.hair], [-0.95, 0.12, 0.06, pal.hair],
+    [-2.55, 0.16, 0.05, pal.hairHi], [-3.0, 0.15, 0.05, pal.hairHi]
+  ];
+  for (const sp of spikes) {
+    const a = sp[0] + p.head * 0.5;
+    const bx = hx + Math.cos(a) * hr * 0.7, by = hy + Math.sin(a) * hr * 0.7;
+    const waveA = 0.12 * Math.sin(now * 0.006 + f.idx + sp[0]);
+    const tx = hx + Math.cos(a + waveA) * (hr + sp[1] * H), ty = hy + Math.sin(a + waveA) * (hr + sp[1] * H);
+    const px = Math.cos(a + Math.PI / 2) * sp[2] * H, py = Math.sin(a + Math.PI / 2) * sp[2] * H;
+    ctx.beginPath();
+    ctx.moveTo(bx - px, by - py);
+    ctx.quadraticCurveTo(bx - px * 0.45 + Math.cos(a) * hr * 0.7, by - py * 0.45 + Math.sin(a) * hr * 0.7, tx, ty);
+    ctx.quadraticCurveTo(bx + px * 0.45 + Math.cos(a) * hr * 0.7, by + py * 0.45 + Math.sin(a) * hr * 0.7, bx + px, by + py);
+    ctx.closePath();
+    ctx.fillStyle = sp[3]; ctx.fill();
+    ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 0.8; ctx.stroke();
+  }
+  // neck
+  bone([shoulder[0], shoulder[1] - 0.01 * H], [hx, hy + hr * 0.5], 0.06, pal.skin);
+  // face
+  ctx.fillStyle = pal.skin; ctx.strokeStyle = pal.outline; ctx.lineWidth = ow;
+  ctx.beginPath();
+  ctx.ellipse(hx, hy, hr * 0.92, hr * 1.02, p.torso * 0.3 + p.head, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  // hair cap / bangs across forehead
+  ctx.fillStyle = pal.hair; ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 0.8;
+  ctx.beginPath();
+  ctx.moveTo(hx - hr * 1.02, hy - hr * 0.05);
+  ctx.quadraticCurveTo(hx - hr * 0.7, hy - hr * 1.15, hx + hr * 0.15, hy - hr * 0.95);
+  ctx.quadraticCurveTo(hx + hr * 0.62, hy - hr * 0.8, hx + hr * 0.86, hy - hr * 0.38);
+  ctx.quadraticCurveTo(hx + hr * 0.35, hy - hr * 0.55, hx + hr * 0.05, hy - hr * 0.62);
+  ctx.quadraticCurveTo(hx - hr * 0.3, hy - hr * 0.48, hx - hr * 1.02, hy - hr * 0.05);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  // eye
+  const ex = hx + hr * 0.34, ey = hy - hr * 0.02;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(ex - hr * 0.24, ey - hr * 0.04);
+  ctx.lineTo(ex + hr * 0.24, ey - hr * 0.18);
+  ctx.lineTo(ex + hr * 0.2, ey + hr * 0.12);
+  ctx.lineTo(ex - hr * 0.12, ey + hr * 0.14);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = pal.eye;
+  ctx.beginPath(); ctx.arc(ex + hr * 0.05, ey - hr * 0.01, hr * 0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#141018';
+  ctx.beginPath(); ctx.arc(ex + hr * 0.06, ey - hr * 0.01, hr * 0.065, 0, Math.PI * 2); ctx.fill();
+  // brow (angry)
+  ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 1.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(ex - hr * 0.32, ey - hr * 0.36); ctx.lineTo(ex + hr * 0.3, ey - hr * 0.2); ctx.stroke();
+  // mouth
+  ctx.lineWidth = ow;
+  ctx.beginPath(); ctx.moveTo(hx + hr * 0.42, hy + hr * 0.5); ctx.lineTo(hx + hr * 0.72, hy + hr * 0.42); ctx.stroke();
+
+  // scarf knot at neck
+  ctx.fillStyle = pal.scarf; ctx.strokeStyle = pal.outline; ctx.lineWidth = ow * 0.8;
+  ctx.beginPath(); ctx.ellipse(neck[0] + 0.025 * H, neck[1] + 0.035 * H, 0.075 * H, 0.045 * H, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // front arm
+  bone(J.AF.s, J.AF.e, 0.08, pal.jacket);
+  bone(J.AF.e, J.AF.hd, 0.064, pal.jacket);
+  glove(J.AF.hd);
+  // sleeve band
+  ctx.fillStyle = pal.trim;
+  const mx = (J.AF.e[0] + J.AF.hd[0]) / 2, my = (J.AF.e[1] + J.AF.hd[1]) / 2;
+  ctx.beginPath(); ctx.arc(mx, my, 0.038 * H, 0, Math.PI * 2); ctx.fill();
+
+  // form hand glow
+  if (f.formTimer > 0) {
+    const gc = f.idx === 0 ? 'rgba(255,150,70,0.55)' : 'rgba(100,215,255,0.55)';
+    for (const hd of [J.AF.hd, J.AB.hd]) {
+      const gr = ctx.createRadialGradient(hd[0], hd[1], 0.01 * H, hd[0], hd[1], 0.14 * H);
+      gr.addColorStop(0, gc); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(hd[0], hd[1], 0.14 * H, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
 /* =====================================================================
    BROWSER: input, render, loop
    ===================================================================== */
@@ -1929,12 +2358,13 @@ function boot() {
   function drawFighter(f, now) {
     if (f.state === 'KO') return;
     const col = COLORS[f.idx];
+    const pal = PALETTES[f.idx];
     const ph = f.char.physics;
     const zm = CAM.zoom;
     const h = ph.ecb_height * PX * zm;
     const [sx, sy] = w2s(f.x, f.y);
 
-    // ground shadow: highest platform at or below the fighter
+    // ground shadow
     let shadowGround = f.grounded ? f.groundY : null;
     if (!f.grounded) {
       for (const p of [STAGE.main].concat(STAGE.plats)) {
@@ -1952,10 +2382,11 @@ function boot() {
       ctx.globalAlpha = 1;
     }
 
-    // active hitbox glow + charge tell in world space (unaffected by bob/lean/tumble)
+    // active hitbox glow + crescent slash + charge tell (world space)
     if (f.state === 'ATTACK' && f.move) {
       const def = f.move.def;
       const fr = f.move.frame;
+      const [fcx, fcy] = w2s(f.x, f.y + ph.ecb_height / 2);
       for (const hb of def.hitboxes) {
         if (fr < hb.frame_start || fr > hb.frame_end) continue;
         const [hbx, hby] = w2s(f.x + f.facing * hb.offset[0], f.y + ph.ecb_height / 2 + hb.offset[1]);
@@ -1963,11 +2394,18 @@ function boot() {
         const grd = ctx.createRadialGradient(hbx, hby, r * 0.1, hbx, hby, r);
         grd.addColorStop(0, col.glow);
         grd.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.globalAlpha = 0.62;
+        ctx.globalAlpha = 0.42;
         ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(hbx, hby, r, 0, Math.PI * 2); ctx.fill();
+        const prog = (fr - hb.frame_start + 1) / Math.max(1, hb.frame_end - hb.frame_start + 1);
+        const dirA = Math.atan2(hby - fcy, hbx - fcx);
+        ctx.globalAlpha = 0.8 * (1 - prog * 0.45);
+        ctx.strokeStyle = col.light;
+        ctx.lineWidth = Math.max(2, 5.5 * zm);
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(hbx, hby, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(hbx, hby, r * 0.86, dirA - 0.85 + prog * 0.35, dirA + 0.45 + prog * 0.35);
+        ctx.stroke();
         ctx.globalAlpha = 1;
       }
       if (def.charge && f.move.charge > 0) {
@@ -1976,130 +2414,56 @@ function boot() {
         ctx.globalAlpha = 0.35 + a * 0.65;
         ctx.lineWidth = 3 * zm;
         ctx.beginPath();
-        ctx.arc(sx, sy - h * 0.5, h * 0.62 + a * 8 * zm, 0, Math.PI * 2);
+        ctx.arc(sx, sy - h * 0.5, h * 0.6 + a * 8 * zm, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
     }
 
+    // form aura (world space)
+    if (f.formTimer > 0) {
+      const [ax, ay] = w2s(f.x, f.y + ph.ecb_height / 2);
+      const pulse = 0.9 + Math.sin(now * 0.02) * 0.1;
+      const ag = ctx.createRadialGradient(ax, ay, h * 0.1, ax, ay, h * 0.95 * pulse);
+      ag.addColorStop(0, f.idx === 0 ? 'rgba(255,140,60,0.42)' : 'rgba(90,210,255,0.42)');
+      ag.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(ax, ay, h * 0.95 * pulse, 0, Math.PI * 2); ctx.fill();
+    }
+
     ctx.save();
     if (f.invincible > 0 && f.formTimer <= 0 && Math.floor(now / 60) % 2 === 0) ctx.globalAlpha = 0.45;
     const run = f.state === 'RUN' && f.grounded;
-    const bob = f.grounded ? Math.sin(now * (run ? 0.02 : 0.004) + f.idx * 2.1) * h * (run ? 0.035 : 0.018) : 0;
-    if (bob !== 0) ctx.translate(0, -bob);
+    const bob = f.grounded ? Math.sin(now * (run ? 0.02 : 0.004) + f.idx * 2.1) * h * (run ? 0.03 : 0.014) : 0;
+    ctx.translate(sx, sy - bob);
     if (f.state === 'HITSTUN' && f.tumble > 0) {
-      ctx.translate(sx, sy - h / 2);
+      ctx.translate(0, -h * 0.5);
       ctx.rotate(f.spin);
-      ctx.translate(-sx, -(sy - h / 2));
-    } else if (run) {
-      ctx.translate(sx, sy);
-      ctx.rotate(0.085 * Math.sign(f.vx || 1));
-      ctx.translate(-sx, -sy);
-    } else if (f.state === 'ATTACK' && f.move && f.move.def.startup > 0 && f.move.frame <= f.move.def.startup) {
-      ctx.translate(sx, sy);
-      ctx.rotate(-0.05 * f.facing);
-      ctx.translate(-sx, -sy);
+      ctx.translate(0, h * 0.5);
     }
-
-    // form aura
-    if (f.formTimer > 0) {
-      const pulse = 0.9 + Math.sin(now * 0.02) * 0.1;
-      const ag = ctx.createRadialGradient(sx, sy - h * 0.5, h * 0.1, sx, sy - h * 0.5, h * 0.95 * pulse);
-      ag.addColorStop(0, f.idx === 0 ? 'rgba(255,140,60,0.5)' : 'rgba(90,210,255,0.5)');
-      ag.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = ag;
-      ctx.beginPath();
-      ctx.arc(sx, sy - h * 0.5, h * 0.95 * pulse, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const face = f.facing;
-    const bw = h * 0.34, bh = h * 0.56;
-    const bx = sx - bw / 2, by = sy - h * 0.70;
-    const hr = h * 0.155;
-    const hx = sx + face * h * 0.02, hy = sy - h * 0.82;
-
-    // trailing scarf
-    ctx.fillStyle = col.main;
-    ctx.beginPath();
-    ctx.moveTo(sx - face * h * 0.08, sy - h * 0.60);
-    ctx.quadraticCurveTo(sx - face * h * 0.42, sy - h * 0.56 + Math.sin(now * 0.008 + f.idx) * 4 * zm, sx - face * h * 0.5, sy - h * 0.38 + Math.sin(now * 0.01 + f.idx) * 5 * zm);
-    ctx.lineTo(sx - face * h * 0.16, sy - h * 0.46);
-    ctx.closePath();
-    ctx.fill();
-
-    // legs
-    ctx.fillStyle = '#1a1e2a';
-    ctx.fillRect(sx - bw * 0.42, sy - h * 0.16, bw * 0.32, h * 0.16);
-    ctx.fillRect(sx + bw * 0.10, sy - h * 0.16, bw * 0.32, h * 0.16);
-
-    // body capsule
-    const bg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-    bg.addColorStop(0, col.light);
-    bg.addColorStop(0.45, col.main);
-    bg.addColorStop(1, col.main);
-    ctx.fillStyle = bg;
-    roundRect(ctx, bx, by, bw, bh, bw * 0.45);
-    ctx.fill();
-    // belt stripe
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.fillRect(bx, by + bh * 0.52, bw, bh * 0.12);
-
-    // hair flame behind head
-    ctx.fillStyle = col.light;
-    ctx.beginPath();
-    ctx.moveTo(hx - face * hr * 0.9, hy - hr * 0.2);
-    ctx.quadraticCurveTo(hx - face * hr * 1.6, hy - hr * 1.4 - Math.sin(now * 0.012 + f.idx * 2) * hr * 0.25, hx - face * hr * 0.4, hy - hr * 1.75);
-    ctx.quadraticCurveTo(hx - face * hr * 0.25, hy - hr * 1.1, hx + face * hr * 0.3, hy - hr * 0.95);
-    ctx.closePath();
-    ctx.fill();
-
-    // head
-    ctx.fillStyle = '#f7e3c8';
-    ctx.beginPath();
-    ctx.arc(hx, hy, hr, 0, Math.PI * 2);
-    ctx.fill();
-    // hair cap
-    ctx.fillStyle = col.main;
-    ctx.beginPath();
-    ctx.arc(hx, hy, hr * 1.02, Math.PI * 1.05, Math.PI * 1.95);
-    ctx.quadraticCurveTo(hx + face * hr * 0.2, hy - hr * 0.35, hx - face * hr * 0.9, hy - hr * 0.2);
-    ctx.fill();
-    // eye
-    ctx.fillStyle = '#1a1a22';
-    ctx.beginPath();
-    ctx.ellipse(hx + face * hr * 0.42, hy + hr * 0.05, hr * 0.16, hr * 0.28, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // hit flash
+    ctx.scale(f.facing, 1);
+    drawRig(ctx, f, pal, poseFor(f, now), h, now);
     if (f.hitlag > 0) {
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = '#ffffff';
-      roundRect(ctx, bx - 3 * zm, by - 3 * zm, bw + 6 * zm, bh + 6 * zm, bw * 0.45);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(hx, hy, hr + 3 * zm, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(0, -h * 0.5, h * 0.3, h * 0.46, 0, 0, Math.PI * 2); ctx.fill();
     }
+    ctx.restore();
 
-    // shield
+    // shield bubble (screen space)
     if (f.state === 'SHIELD') {
-      const sr = h * 0.52;
+      const [bx, by] = w2s(f.x, f.y + ph.ecb_height * 0.5);
+      const sr = h * 0.56;
       const frac = clamp(f.shieldHealth / RULES.shieldMax, 0, 1);
       ctx.strokeStyle = col.light;
       ctx.globalAlpha = 0.35 + frac * 0.45;
       ctx.lineWidth = 2.5 * zm;
-      ctx.beginPath();
-      ctx.arc(sx, sy - h * 0.5, sr, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(bx, by, sr, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = col.glow;
       ctx.globalAlpha = 0.1 + frac * 0.1;
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-
-    ctx.restore();
   }
 
   function drawFightFlash() {
@@ -2265,7 +2629,7 @@ function boot() {
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') boot();
 if (typeof globalThis !== 'undefined') {
-  globalThis.RITMADA_ENGINE = { compileCharacter, World, Fighter, SOL_VARGA, RULES, STAGE, startMove, computeKB, blankInput, cpuInput, freshBrain };
+  globalThis.RITMADA_ENGINE = { compileCharacter, World, Fighter, SOL_VARGA, RULES, STAGE, startMove, computeKB, blankInput, cpuInput, freshBrain, poseFor, MOVE_ANIM, PS, IDLE_POSE, mixPose, rigJoints, drawRig, PALETTES };
 }
 </script>
 </body>
