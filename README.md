@@ -30,10 +30,17 @@ Up + attack / heavy / special gives up-tilt, uair, up-smash, up-special. `UP` on
 
 60 Hz fixed tick, percent-based knockback, 3 stocks, 7:00 timer. Blast zones off-camera (x ±26, y −10…+14). Hitstun = floor(0.4 × KB), launch speed = KB × 0.0035. Platforms are one-way from above. Respawn gives 120 frames of invincibility.
 
+## Feel / juice (v1.1.0)
+
+- Dynamic camera: pans and zooms with the fighters, kicks on heavy hits, slow-mo + zoom-punch + white flash on KO.
+- Combo counter (2+ hits with damage tracked), floating damage numbers, directional hit sparks and expanding rings.
+- Tumble spin on strong launches, afterimage trails on dashes/launches/Bloodfever, landing dust, idle/run/attack lean animation.
+- Parallax ridge background with drifting embers; layered synth SFX (thud + crack + spark per hit, sub-drop KO, form sweep, landing thud).
+
 ## Files
 
 - `index.html` — the whole game (data inlined, no dependencies)
 - `game/` — SPEC.md, JSON schema, character sheet, Android WebView wrapper sources
-- `apk/Emberblood-1.0.0.apk` — signed Android build (minSdk 28)
+- `apk/Emberblood-1.1.0.apk` — signed Android build (minSdk 28)
 
 Everything is data-driven: the character sheet is validated on load and fails closed on a bad sheet. Android build: `cd game/android && bash build.sh` (needs JDK, aapt2, d8, apksigner, android.jar).

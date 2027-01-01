@@ -119,3 +119,15 @@ Up is the jump key: ground up-tilts/smashes/up-special resolve during the 4-fram
 - Sheet compiled by `compileCharacter` against the JSON schema rules plus cross-field checks (frame bounds, autocancel windows inside `total_frames`, cooldown ≥ 0, hook known, gauge form valid).
 - Invalid sheet fails closed: the game refuses to boot and prints the rejection reason.
 - Character data lives in `data/characters/*.json`; the browser build inlines the same object for zero-fetch loading.
+
+## Juice pass (v1.1.0)
+- **Camera**: `CAM {x, y, zoom}`; updates each frame with k = 1 − exp(−dt·5.5) toward targets — zoom `worldW / max(15.5, sep + 8.5)` clamped 0.94…1.32, x follows midpoint clamped ±8.5, y follows `(maxY − 3.2) × 0.4` clamped 0…3.6. `zoomPunch` kick (decays ×0.86/tick) up to 0.16 on KO, 0.085 scaled by KB on hits, 0.05 on form. Reset on match start. `w2s` uses `PX·zoom` and camera offsets; all drawing/glow/projectile/particle positions go through it.
+- **KO slow-mo**: `world.slowmo = 0.45` real seconds; boot frame loop scales sim dt ×0.26 while active, camera zoom-punch, white `hitFlash = 0.6` decaying ×0.86 per tick, KO ring + sparks, `KO!` canvas text 55 frames.
+- **Combo + damage numbers**: `applyHit` tracks `comboCount/comboDmg/comboTtl/comboBy` per target (chained when target is already in hitstun); HUD shows `N HIT / X% DMG` on attacker's side from 2 hits, pops on each hit; `floaters[]` render rising damage numbers at 0.036 × VIEW_H font with dark outline.
+- **Directional sparks + rings**: `sparkBurst(x, y, vx, vy, color, n, kb)` emits 4 white core sparks + directional streaks along launch vector; `rings[]` expand/fade (hit, shield break, form, land, KO).
+- **Tumble**: hits with hitstun ≥ 18 set `tumble = hitstun`; airborne hitstun rotates sprite by `spin` (+0.26 rad/tick ± vx sign), decays on ground. Hitstun air drag `vx × 0.994`.
+- **Trails + dust**: `ghosts[]` afterimage capsule/head every 3 ticks while fast airborne, dashing (run > run_speed×1.03, dash_strike) or in form; landing puffs + ring when impact > 0.18 / > 0.3; jump squat takeoff puff; gentle ambient ember particles per fighter.
+- **Animation**: grounded idle/run bob (sine), run lean 0.085 rad, attack anticipation lean −0.05 rad pre-active, form aura, invincibility flicker only outside form.
+- **Background**: two parallax ridge silhouettes (0.12 / 0.24 × camera px), moon glow offset 0.05, 26 drifting embers in 3 depths wrapping across the viewport.
+- **Audio layers**: hit = sine thud (85–120 Hz) + square crack + high triangle spark, all scaled by KB; shield ping 720→420 + 1180 blip; KO = 72→28 sine 0.7 s + 160→38 square + saw sweep; form = saw 180→640 + sine 360→980; landing thud by impact; land hook fires for every landing.
+- **HUD**: Bloodfever label/bar glow, pulsing red percent ≥ 120%, combo counter elements `#combo0/#combo1`.
